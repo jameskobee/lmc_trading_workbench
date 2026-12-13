@@ -2,19 +2,24 @@
   'use strict';
   var SNAP = window.PULSE_SNAPSHOT || {};
   var MARKET = window.MARKET || [];
+  var THS = window.THS_SNAPSHOT || {};
   var $ = function (s, r) { return (r || document).querySelector(s); };
   var $$ = function (s, r) { return Array.prototype.slice.call((r || document).querySelectorAll(s)); };
   var TABS = ['themes', 'sentiment', 'lhb'];
+  // 交易日推进：每日更新会重建 ths-snapshot.js 并写入真实最新交易日，
+  // 取它与快照日期的较大者，让题材库/情绪/龙虎榜跟随当天数据，而非锁死在打包日。
+  var initDate = (THS.date && THS.date > (SNAP.date || '')) ? THS.date : (SNAP.date || '--');
   var state = {
-    date: SNAP.date || '--', prevDate: SNAP.prevDate || '--', dates: SNAP.dates || [],
+    date: initDate, prevDate: SNAP.prevDate || '--', dates: SNAP.dates || [],
     zt: (SNAP.zt || []).slice(), dt: (SNAP.dt || []).slice(), zb: (SNAP.zb || []).slice(),
     prevZt: (SNAP.prevZt || []).slice(), concepts: (SNAP.concepts || []).slice(),
     fund: (SNAP.fund || []).slice(), lhb: (SNAP.lhb || []).slice(), seats: SNAP.seats || {},
     themes: (SNAP.themes || []).slice(), history: (SNAP.history || []).slice(),
+    ths: (THS.zt || []).slice(), thsDate: THS.date || '',
     prevPremium: SNAP.prevPremium || { avg: 0, win: 0, count: 0 },
     sources: SNAP.sources || [], generated: SNAP.generated || '--',
     live: false, status: '本地快照', selectedTheme: (SNAP.themes || [])[0] ? SNAP.themes[0].name : '',
-    fundSort: 'net'
+    fundSort: 'net', themeSort: 'heat'
   };
   var activeTab = '', loaded = false, timer = null, refreshing = false;
 
@@ -28,6 +33,38 @@
   function cdate(s) { return String(s || '').replace(/-/g, ''); }
   function maxLbc(arr) { return arr.reduce(function (a, p) { return Math.max(a, n(p.lbc)); }, 0); }
   function timeText(v) { var s = String(Math.round(n(v))).padStart(6, '0'); return s.slice(0, 2) + ':' + s.slice(2, 4); }
+  // 涨停判定：主板 9.7%、创业板/科创 19.4%、ST 4.8%（按涨幅代理）
+  function isLimitUp(p) {
+    var pv = n(p && (p.pct != null ? p.pct : p.ch));
+    var code = String((p && (p.code || p.c)) || ''), name = String((p && (p.name || p.n)) || '');
+    var th = name.indexOf('ST') >= 0 ? 4.8 : (/^(sz30|sh688)/.test(code) ? 19.4 : 9.7);
+    return pv >= th;
+  }
+  function ztBold(p, text) {
+    return '<b class="' + (isLimitUp(p) ? 'zt-name' : '') + '">' + esc(text || (p && (p.name || p.n)) || '') + '</b>';
+  }
+  // 行业板块 → 全市场成分股（来自本地日线快照，按当日涨幅降序）
+  var SECTOR_STOCKS = (function () {
+    var m = {};
+    MARKET.forEach(function (x) {
+      var s = x.s || '其他';
+      (m[s] = m[s] || []).push({ code: x.c, name: x.n, pct: n(x.ch), price: n(x.p), r50: n(x.r50), r120: n(x.r120) });
+    });
+    Object.keys(m).forEach(function (k) { m[k].sort(function (a, b) { return b.pct - a.pct; }); });
+    return m;
+  })();
+  function relatedStocks(name, ztStocks) {
+    var key = null, keys = Object.keys(SECTOR_STOCKS);
+    if (SECTOR_STOCKS[name]) key = name;
+    if (!key) key = keys.filter(function (k) { return k.indexOf(name) >= 0 || name.indexOf(k) >= 0; })[0] || null;
+    var rows = key ? SECTOR_STOCKS[key].slice() : [];
+    ztStocks.forEach(function (p) {
+      if (!rows.some(function (r) { return r.code === p.code; })) {
+        rows.push({ code: p.code, name: p.name, pct: n(p.pct), price: n(p.price), r50: 0, r120: 0, isZt: true });
+      }
+    });
+    return rows.sort(function (a, b) { return (b.isZt ? 1 : 0) - (a.isZt ? 1 : 0) || b.pct - a.pct; });
+  }
 
   function jsonp(url, param) {
     return new Promise(function (resolve) {
@@ -84,6 +121,27 @@
       document.head.appendChild(sc);
     });
   }
+  // 同花顺涨停池：reason_type 字段是真实市场概念题材名（如 DeepSeek概念/华为昇腾/量子科技），
+  // 支持跨域读取。用于把题材名从"行业板块"升级为"市场概念"，与开盘啦题材命名口径一致。
+  function loadTHS(date) {
+    var d = String(date || '').replace(/-/g, '');
+    var url = 'https://data.10jqka.com.cn/dataapi/limit_up/limit_up_pool?page=1&limit=200' +
+      '&field=199112,10,9001,330323,330324,330325,9002,330329,133971,133970,1968584,3475914,9003,9004' +
+      '&filter=HS,GEM2STAR&order_field=330324&order_type=0&date=' + d;
+    return fetch(url, { credentials: 'omit' }).then(function (r) { return r.ok ? r.json() : null; }).then(function (o) {
+      var info = (o && o.data && o.data.info) || [];
+      if (!info.length) return null;
+      function lbc(h) { var m = String(h || '').match(/(\d+)板/); return m ? n(m[1]) : 1; }
+      return info.map(function (x) {
+        var code = String(x.code || '');
+        var mk = /^[69]/.test(code) ? 'sh' : (/^[48]/.test(code) ? 'bj' : 'sz');
+        return { code: mk + code, num: code, name: x.name || '',
+          pct: n(x.change_rate), lbc: lbc(x.high_days), hd: x.high_days || '',
+          fund: n(x.order_amount), fbt: n(x.first_limit_up_time),
+          reason: String(x.reason_type || '').replace(/＋/g, '+') };
+      });
+    }).catch(function () { return null; });
+  }
   function loadLhb(date) {
     var filter = encodeURIComponent("(TRADE_DATE='" + date + "')");
     var url = 'https://datacenter-web.eastmoney.com/api/data/v1/get?reportName=RPT_DAILYBILLBOARD_DETAILS' +
@@ -139,28 +197,107 @@
     }
     return out;
   }
+  // 题材家族：把细分概念归入母题材，形成开盘啦式「母题材 → 子题材」缩进层级。
+  // 只有当母题材当日确实出现在涨停原因中才建立层级，避免凭空捏造。
+  var THEME_FAMILIES = [
+    { parent: '大消费', children: ['乳业','饮品','饮料','零售','百货零售','复合调味品','中华老字号','景区运营','非遗文旅','沙县小吃','食品','餐饮','旅游','消费','新消费','首店经济'] },
+    { parent: 'DeepSeek概念', children: ['DeepSeek','DeepSeek拟IPO','参股','DeepSeek产业链'] },
+    { parent: '量子科技', children: ['后量子密码','抗量子密码','量子计算','量子通信'] },
+    { parent: '人形机器人', children: ['机器人','机器人概念','灵巧手','减速器','丝杠','PEEK材料'] },
+    { parent: '华为昇腾', children: ['华为','鸿蒙','海思','昇腾','华为汽车','华为鸿蒙','华为海思'] },
+    { parent: '商业航天', children: ['卫星互联网','航天','火箭','低空经济'] },
+    { parent: '国企改革', children: ['央企','国企','国资','地方国资','资产注入','重组'] }
+  ];
+  function familyParent(name) {
+    for (var i = 0; i < THEME_FAMILIES.length; i++) {
+      var f = THEME_FAMILIES[i];
+      if (f.children.some(function (c) { return name === c || name.indexOf(c) >= 0 || c.indexOf(name) >= 0; })) return f.parent;
+    }
+    return null;
+  }
+  function splitReason(s) {
+    return String(s || '').replace(/＋/g, '+').split('+').map(function (x) { return x.trim(); }).filter(Boolean);
+  }
+  function conceptPct(name, concepts) {
+    for (var i = 0; i < concepts.length; i++) {
+      var c = concepts[i];
+      if (c.name === name) return n(c.pct);
+      if (name && (name.indexOf(c.name) >= 0 || c.name.indexOf(name) >= 0)) return n(c.pct);
+    }
+    return 0;
+  }
+  // 用同花顺涨停原因构建"市场概念题材"（与开盘啦题材口径一致）；无数据时退回行业板块口径。
   function buildThemes(zt, concepts) {
-    var groups = {}, metrics = sectorMetrics();
-    zt.forEach(function (p) { var k = p.hybk || '其他'; (groups[k] = groups[k] || []).push(p); });
-    return Object.keys(groups).map(function (name) {
-      var ps = groups[name], match = null;
-      for (var i = 0; i < concepts.length; i++) {
-        var c = concepts[i];
-        if (c.name === name) { match = c; break; }
-        if (!match && name && (name.indexOf(c.name) >= 0 || c.name.indexOf(name) >= 0)) match = c;
-      }
+    var metrics = sectorMetrics(), byName = {};
+    var source = (state.ths && state.ths.length) ? state.ths : null;
+    if (source) {
+      source.forEach(function (p) {
+        splitReason(p.reason).forEach(function (name) {
+          var g = byName[name] = byName[name] || { name: name, ps: [], tokens: {} };
+          g.ps.push(p);
+        });
+      });
+    } else {
+      zt.forEach(function (p) {
+        var name = p.hybk || '其他';
+        var g = byName[name] = byName[name] || { name: name, ps: [], tokens: {} };
+        g.ps.push(p);
+      });
+    }
+    var raw = Object.keys(byName).map(function (name) {
+      var g = byName[name], ps = g.ps;
       var ix = metrics[name] || {};
-      return { name: name, ztCount: ps.length, maxLbc: maxLbc(ps),
-        fund: ps.reduce(function (a, p) { return a + n(p.fund); }, 0),
-        amount: ps.reduce(function (a, p) { return a + n(p.amount); }, 0),
-        pct: match ? match.pct : null, concept: match ? match.name : '',
-        leader: match ? match.leader : ps.slice().sort(function (a, b) { return b.lbc - a.lbc || b.fund - a.fund; })[0].name,
-        sectorBreadth: ix.sectorBreadth, sectorRps: ix.sectorRps, sectorRed: ix.sectorRed,
-        sectorUpRatio: ix.sectorUpRatio, firstLimit: Math.min.apply(null, ps.map(function (p) { return n(p.fbt) || 1e9; })),
-        stocks: ps.slice().sort(function (a, b) { return b.lbc - a.lbc || b.fund - a.fund; }).slice(0, 8).map(function (p) {
-          return { code: p.code, name: p.name, lbc: p.lbc, pct: p.pct, fund: p.fund, fbt: p.fbt };
+      var fund = ps.reduce(function (a, p) { return a + n(p.fund); }, 0);
+      var amount = ps.reduce(function (a, p) { return a + n(p.amount || (p.price || 0) * 1e5); }, 0);
+      var lbc = maxLbc(ps);
+      var first = Math.min.apply(null, ps.map(function (p) { return n(p.fbt) || 1e9; }));
+      var cpct = conceptPct(name, concepts);
+      // 概念板块涨幅无匹配时，用成分涨停股当日平均涨幅作为代理（开盘啦"涨幅"列口径的公开近似）
+      var proxyPct = ps.reduce(function (a, p) { return a + n(p.pct); }, 0) / (ps.length || 1);
+      var dispPct = cpct || proxyPct;
+      // 开盘啦式热度：涨停家数 46%（主导）+ 连板高度 14% + 封板资金 16% + 涨幅 10% + 三线红共振 7% + 成交 7%
+      // 连板高度封顶到 5 板计权，避免单只高标把弱题材顶到榜首
+      var heat = band(ps.length, 1, 10) * .46 + band(Math.min(lbc, 5), 1, 5) * .14 + band(fund / 1e7, .5, 30) * .16 +
+        band(dispPct, 0, 12) * .10 + band(n(ix.sectorRed), 0, 30) * .07 + band(amount / 1e8, 1, 40) * .07;
+      var stocks = ps.slice().sort(function (a, b) { return b.lbc - a.lbc || b.fund - a.fund; }).map(function (p) {
+        return { code: p.code, name: p.name, lbc: p.lbc, pct: p.pct, fund: p.fund, fbt: p.fbt,
+          price: p.price || 0, reason: p.reason || '', isZt: true };
+      });
+      // 小表格分组：用该题材个股的其它涨停原因作为二级分组（如 大消费 → 乳业 / 饮品）
+      var sub = {}, others = {};
+      ps.forEach(function (p) {
+        splitReason(p.reason).forEach(function (t) {
+          if (t === name) return;
+          others[t] = (others[t] || 0) + 1;
+        });
+      });
+      Object.keys(others).sort(function (a, b) { return others[b] - others[a]; }).slice(0, 12).forEach(function (t) { sub[t] = []; });
+      ps.forEach(function (p) {
+        var toks = splitReason(p.reason).filter(function (t) { return t !== name && sub[t] != null; });
+        var key = toks[0] || '其他';
+        (sub[key] = sub[key] || []).push(p);
+      });
+      var groups = Object.keys(sub).filter(function (k) { return sub[k].length; }).map(function (k) {
+        return { name: k, stocks: sub[k].map(function (p) {
+          return { code: p.code, name: p.name, lbc: p.lbc, pct: p.pct, fund: p.fund, isZt: true };
         }) };
-    }).sort(function (a, b) { return b.ztCount - a.ztCount || b.maxLbc - a.maxLbc || b.fund - a.fund; });
+      }).sort(function (a, b) { return b.stocks.length - a.stocks.length; });
+      var hot = ps.length >= 4 || heat >= 72 ? '持续火爆' : (ps.length >= 2 || heat >= 55 ? '火爆' : '');
+      return { name: name, ztCount: ps.length, maxLbc: lbc, heat: Math.round(heat), fund: fund, amount: amount,
+        pct: dispPct, pctProxy: !cpct, concept: name, leader: stocks[0] ? stocks[0].name : '—',
+        sectorBreadth: ix.sectorBreadth, sectorRps: ix.sectorRps, sectorRed: ix.sectorRed,
+        sectorUpRatio: ix.sectorUpRatio, firstLimit: first, stocks: stocks, groups: groups,
+        parent: familyParent(name), hot: hot,
+        related: relatedStocks(name, stocks) };
+    });
+    // 仅保留有 2+ 涨停或热度过线的题材，贴近开盘啦"热门题材榜"口径
+    var rows = raw.filter(function (t) { return t.ztCount >= 2 || t.heat >= 50; });
+    rows.sort(function (a, b) { return b.heat - a.heat || b.ztCount - a.ztCount || b.maxLbc - a.maxLbc || b.fund - a.fund; });
+    // 标注子题材，供列表缩进渲染；母题材缺失时子题材提升为独立题材
+    rows.forEach(function (t) {
+      t.isChild = !!(t.parent && rows.some(function (x) { return x.name === t.parent && x !== t; }));
+    });
+    return rows;
   }
   function refreshLive(manual) {
     if (refreshing) return Promise.resolve(false);
@@ -171,20 +308,21 @@
     function mark(k, p) { return Promise.resolve(p).then(function (v) { if (v) results[k] = v; return v; }).catch(function () { return null; }); }
     return Promise.all([
       mark('zt', pool('zt', day)), mark('dt', pool('dt', day)), mark('zb', pool('zb', day)),
-      mark('concepts', loadConcepts()), mark('lhb', loadLhb(date)), mark('fund', loadFund())
+      mark('concepts', loadConcepts()), mark('lhb', loadLhb(date)), mark('fund', loadFund()), mark('ths', loadTHS(date))
     ]).then(function () {
       var hits = Object.keys(results).length;
       if (results.zt) state.zt = results.zt;
       if (results.dt) state.dt = results.dt;
       if (results.zb) state.zb = results.zb;
       if (results.concepts) state.concepts = results.concepts;
+      if (results.ths && results.ths.length) { state.ths = results.ths; state.thsDate = state.date; }
       if (results.lhb) state.lhb = results.lhb;
       if (results.fund && results.fund.length) state.fund = results.fund;
       state.themes = buildThemes(state.zt, state.concepts.length ? state.concepts : (SNAP.concepts || []));
       if (!state.themes.some(function (t) { return t.name === state.selectedTheme; })) state.selectedTheme = state.themes[0] ? state.themes[0].name : '';
       state.live = hits > 0;
-      state.status = hits >= 4 ? '实时接口已连接 · ' + hits + '/6 项刷新' :
-        hits ? '部分实时接口可用 · ' + hits + '/6 项刷新，其余保留快照' :
+      state.status = hits >= 5 ? '实时接口已连接 · ' + hits + '/7 项刷新' :
+        hits ? '部分实时接口可用 · ' + hits + '/7 项刷新，其余保留快照' :
         (manual ? '实时接口暂不可用 · 显示最新交易日快照' : '实时接口暂不可用 · 自动使用本地快照');
       refreshing = false; renderAll(); return state.live;
     });
@@ -201,7 +339,7 @@
     $('#sentimentDate').textContent = state.date + ' 收盘口径';
     $('#lhbDate').textContent = state.date;
     $('#themeStats').innerHTML = [
-      statCard('热门题材', state.themes.length, '涨停池行业聚合', 'blue'),
+      statCard('热门题材', state.themes.length, '按热度排序 · 含涨停家数', 'blue'),
       statCard('涨停总数', ztN, state.date, 'hot'),
       statCard('最高连板', maxB + ' 板', '涨停池连板数', 'blue'),
       statCard('炸板数', zbN, '封板率 ' + seal.toFixed(1) + '%', 'cool')
@@ -226,15 +364,27 @@
   }
 
   function renderThemes() {
-    var rows = state.themes;
-    $('#themeList').innerHTML = rows.map(function (t, i) {
-      return '<div class="theme-row' + (t.name === state.selectedTheme ? ' on' : '') + '" data-theme="' + esc(t.name) + '">' +
-        '<span class="tr-rank">' + (i + 1) + '</span>' +
-        '<div><div class="tr-name">' + esc(t.name) + '</div><div class="tr-sub">' + esc(t.concept || ('领涨 ' + t.leader)) +
-        (t.sectorRed != null ? ' · 共振 ' + t.sectorRed + ' 家' : '') + '</div></div>' +
-        '<span class="tr-num">' + t.ztCount + ' 停</span><span class="tr-lbc">' + t.maxLbc + ' 板</span>' +
-        '<span class="tr-fund">' + yi(t.fund) + ' 亿</span></div>';
+    // 按热度 / 按涨幅排序（开盘啦顶部排序口径）
+    var rows = state.themes.slice();
+    if (state.themeSort === 'pct') rows.sort(function (a, b) { return n(b.pct) - n(a.pct) || b.heat - a.heat; });
+    var sortHtml = '<div class="theme-sort">排序：<button class="ts-btn' + (state.themeSort === 'heat' ? ' on' : '') + '" data-sort="heat">按热度</button>' +
+      '<span class="ts-sep">|</span><button class="ts-btn' + (state.themeSort === 'pct' ? ' on' : '') + '" data-sort="pct">按涨幅</button></div>';
+    var parentIdx = 0;
+    var listHtml = rows.map(function (t, i) {
+      var childCls = t.isChild ? ' child' : '';
+      var branch = t.isChild ? '<span class="tr-branch">└</span>' : '<span class="tr-branch"></span>';
+      var rank = t.isChild ? '<span class="tr-rank"></span>' : '<span class="tr-rank">' + (++parentIdx) + '.</span>';
+      var hotTag = t.hot ? '<span class="tr-hot">' + esc(t.hot) + '</span>' : '';
+      return '<div class="theme-row' + childCls + (t.name === state.selectedTheme ? ' on' : '') + '" data-theme="' + esc(t.name) + '">' +
+        rank + branch +
+        '<div class="tr-main"><div class="tr-name"><span class="tr-name-t">' + esc(t.name) + '</span><span class="tr-ztn">' + t.ztCount + '个涨停</span>' + hotTag + '</div>' +
+        '<div class="tr-sub">领涨 ' + esc(t.leader) + ' · ' + (t.maxLbc >= 2 ? t.maxLbc + ' 连板 · ' : '') + '热度 ' + n(t.heat) + '</div></div>' +
+        '<span class="tr-pct ' + cls(t.pct) + '">' + (t.pct == null ? '—' : pct(t.pct)) + '</span></div>';
     }).join('') || '<div class="empty-state">暂无题材数据。</div>';
+    $('#themeList').innerHTML = sortHtml + listHtml;
+    $$('#themeList .ts-btn').forEach(function (b) {
+      b.onclick = function (e) { e.stopPropagation(); state.themeSort = b.dataset.sort; renderThemes(); };
+    });
     $$('#themeList .theme-row').forEach(function (el) {
       el.onclick = function () { state.selectedTheme = el.dataset.theme; renderThemes(); };
     });
@@ -248,21 +398,37 @@
       ['板块上涨占比', t.sectorUpRatio == null ? '—' : t.sectorUpRatio + '%'],
       ['最早封板', t.firstLimit && t.firstLimit < 1e9 ? timeText(t.firstLimit) : '—']
     ];
-    $('#themeDetail').innerHTML = '<h4>' + esc(t.name) + '</h4><div class="td-sub">' + esc(t.concept ? ('关联概念：' + t.concept) : '涨停池行业分类') +
-      ' · 代表股：' + esc(t.leader) + '</div><div class="td-metrics">' +
-      metrics.map(function (g) { return '<div class="g"><div class="k">' + g[0] + '</div><div class="v">' + esc(g[1]) + '</div></div>'; }).join('') + '</div>' +
-      '<div class="theme-stocks">' + t.stocks.map(function (p) {
-        return '<div class="theme-stock" data-code="' + esc(p.code) + '"><div><b>' + esc(p.name) + '</b><span class="code">' + esc(p.code.toUpperCase()) + '</span></div>' +
-          '<span class="lbc">' + p.lbc + ' 板</span><span class="fund">' + yi(p.fund) + ' 亿</span></div>';
-      }).join('') + '</div><div class="td-actions"><button id="applyThemeBtn" class="btn-primary">按此题材运行自定义选股</button>' +
+    // 开盘啦式「小表格」：按二级分组（如 大消费 → 乳业 / 饮品）列出个股，涨停红字
+    var groups = (t.groups && t.groups.length) ? t.groups : [{ name: '涨停个股', stocks: t.stocks }];
+    var tableHtml = groups.map(function (g) {
+      var cells = g.stocks.map(function (p) {
+        return '<div class="stk-cell" data-code="' + esc(p.code) + '" title="' + esc(p.name + ' ' + p.lbc + '板') + '">' + ztBold(p) + '</div>';
+      }).join('');
+      return '<div class="mini-row"><div class="mini-gname">' + esc(g.name) + '</div><div class="mini-cells">' + cells + '</div></div>';
+    }).join('');
+    var relRows = (t.related || []).slice(0, 40).map(function (p) {
+      return '<div class="sector-stock' + (p.isZt ? ' on' : '') + '" data-code="' + esc(p.code) + '">' +
+        '<span class="ss-name">' + ztBold(p) + '</span><span class="ss-code">' + esc(p.code.toUpperCase()) + '</span>' +
+        '<span class="ss-pct ' + cls(p.pct) + '">' + pct(p.pct) + '</span>' +
+        '<span class="ss-tag">' + (p.isZt ? '涨停' : (n(p.r50) >= 87 ? 'RPS强' : '')) + '</span></div>';
+    }).join('');
+    $('#themeDetail').innerHTML = '<div class="td-head"><h4>' + esc(t.name) + (t.pct != null ? '<span class="td-pct ' + cls(t.pct) + '">' + pct(t.pct) + '</span>' : '') + '</h4>' +
+      (t.hot ? '<span class="heat-pill">' + esc(t.hot) + '</span>' : '') + '</div>' +
+      '<div class="td-sub">涨停 ' + t.ztCount + ' 只 · 代表股 ' + esc(t.leader) + ' · 热度 ' + n(t.heat) + ' · 板块涨幅' + (t.pctProxy ? '(成分涨停股代理)' : '') + ' · 交易日 ' + esc(state.thsDate || state.date) + '</div>' +
+      '<div class="mini-table"><div class="mini-table-title">' + esc(t.name) + '<span>涨停原因分组 · 红字为涨停</span></div>' + tableHtml + '</div>' +
+      '<div class="dt-label">关键指标 <span>公开涨停池 + 本地日线聚合</span></div>' +
+      '<div class="td-metrics">' + metrics.map(function (g) { return '<div class="g"><div class="k">' + g[0] + '</div><div class="v">' + esc(g[1]) + '</div></div>'; }).join('') + '</div>' +
+      '<div class="dt-label">相关板块股票 <span>本地日线快照 · 点击查看详情</span></div>' +
+      '<div class="sector-stocks">' + (relRows || '<div class="empty-state">暂无板块成分股。</div>') + '</div>' +
+      '<div class="td-actions"><button id="applyThemeBtn" class="btn-primary">按此题材运行自定义选股</button>' +
       '<button id="openThemeLeader" class="btn-ghost sm">查看代表股</button></div>';
-    $$('#themeDetail .theme-stock').forEach(function (el) {
+    $$('#themeDetail .stk-cell, #themeDetail .sector-stock').forEach(function (el) {
       el.onclick = function () { if (window.AnbeiDetail) window.AnbeiDetail(el.dataset.code); };
     });
     $('#applyThemeBtn').onclick = function () {
       if (window.AnbeiSmart && window.AnbeiSmart.applyTheme) {
-        var codes = state.zt.filter(function (p) { return (p.hybk || '其他') === t.name; }).map(function (p) { return p.code; });
-        if (!codes.length) codes = t.stocks.map(function (p) { return p.code; });
+        var codes = t.stocks.map(function (p) { return p.code; });
+        if (!codes.length) codes = state.zt.filter(function (p) { return (p.hybk || '其他') === t.name; }).map(function (p) { return p.code; });
         window.AnbeiSmart.applyTheme(t.name, codes);
       }
     };
@@ -272,7 +438,7 @@
         esc(c.leader || '—') + ' · ' + esc(c.count) + ' 只</div></div><span class="cr-num ' + cls(c.pct) + '">' + pct(c.pct) +
         '</span><span class="cr-pct">' + yi(c.amount) + ' 亿</span></div>';
     }).join('');
-    $('#themeSource').textContent = '公开涨跌停池与概念行情聚合 · ' + state.date;
+    $('#themeSource').textContent = '同花顺涨停原因(市场概念) + 公开涨跌停池聚合 · ' + (state.thsDate || state.date);
   }
 
   function emotionScore() {
@@ -397,6 +563,8 @@
     timer = setInterval(function () { if (TABS.indexOf(activeTab) >= 0) refreshLive(false); }, 60000);
   }
   if ($('#pulseRefresh')) $('#pulseRefresh').onclick = function () { refreshLive(true); };
+  // 首次加载用本地快照重建题材（快照自身没有 related/heat 字段）
+  state.themes = buildThemes(state.zt, state.concepts.length ? state.concepts : (SNAP.concepts || []));
   renderAll();
   var hash = (location.hash || '').replace('#', '');
   if (TABS.indexOf(hash) >= 0) activate(hash);

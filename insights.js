@@ -20,6 +20,14 @@
   function pct(v) { var x = n(v); return (x > 0 ? '+' : '') + x.toFixed(2) + '%'; }
   function cls(v) { return n(v) > 0 ? 'up' : (n(v) < 0 ? 'down' : 'flat'); }
   function timeText(v) { var s = String(Math.round(n(v))).padStart(6, '0'); return s.slice(0, 2) + ':' + s.slice(2, 4); }
+  function isLimitUp(p) {
+    var pv = n(p && p.pct), code = String((p && p.code) || ''), name = String((p && p.name) || '');
+    var th = name.indexOf('ST') >= 0 ? 4.8 : (/^(sz30|sh688)/.test(code) ? 19.4 : 9.7);
+    return pv >= th || !!(p && p.isZt);
+  }
+  function ztBold(p, text) {
+    return '<b class="' + (isLimitUp(p) ? 'zt-name' : '') + '">' + esc(text || (p && p.name) || '') + '</b>';
+  }
   function statCard(k, v, s, c) {
     return '<div class="pulse-stat"><div class="k">' + esc(k) + '</div><div class="v ' + (c || '') + '">' + esc(v) + '</div><div class="s">' + esc(s || '') + '</div></div>';
   }
@@ -56,7 +64,7 @@
     var top = n(rows[0] && rows[0].score) || 1;
     $('#strengthList').innerHTML = rows.slice(0, 20).map(function (t, i) {
       return '<div class="strength-row' + (t.name === state.strengthSel ? ' on' : '') + '" data-s="' + esc(t.name) + '">' +
-        '<span class="sr">' + (i + 1) + '</span><div class="sn"><b>' + esc(t.name) + '</b><span>' + t.ztCount + ' 停 · ' + t.maxLbc + ' 板 · ' + esc(t.leader || '') + '</span></div>' +
+        '<span class="sr">' + (i + 1) + '</span><div class="sn"><b>' + esc(t.name) + '</b><span><i class="zt-cnt">' + t.ztCount + ' 涨停</i> · ' + t.maxLbc + ' 板 · ' + esc(t.leader || '') + '</span></div>' +
         '<span class="st"><i style="width:' + (t.score / top * 100) + '%"></i></span><span class="sv">' + t.score + '</span></div>';
     }).join('') || '<div class="empty-state">暂无强度数据。</div>';
     $$('#strengthList .strength-row').forEach(function (el) {
@@ -69,8 +77,9 @@
       '<div class="factor-list">' + Object.keys(t.parts).map(function (k) {
         return '<div class="factor-row"><span class="fl">' + esc(k) + '</span><span class="ft"><i style="width:' + t.parts[k] + '%"></i></span><span class="fv">' + t.parts[k] + '</span></div>';
       }).join('') + '</div>' +
-      '<div class="mini-stocks">' + (t.stocks || []).slice(0, 6).map(function (p) {
-        return '<div class="mini-stock" data-code="' + esc(p.code) + '"><b>' + esc(p.name) + '</b><span>' + p.lbc + ' 板</span><span>' + yi(p.fund) + ' 亿</span></div>';
+      '<div class="dt-label">涨停梯队 <span>' + (t.stocks || []).length + ' 只 · 红字为涨停</span></div>' +
+      '<div class="mini-stocks">' + (t.stocks || []).map(function (p) {
+        return '<div class="mini-stock" data-code="' + esc(p.code) + '">' + ztBold(p) + '<span>' + p.lbc + ' 板</span><span class="' + cls(p.pct) + '">' + pct(p.pct) + '</span></div>';
       }).join('') + '</div>' +
       '<div class="td-actions"><button id="applyStrength" class="btn-primary">按此题材运行自定义选股</button></div>';
     $$('#strengthDetail .mini-stock').forEach(function (el) { el.onclick = function () { detail(el.dataset.code); }; });
@@ -173,11 +182,20 @@
   // ---------------- 标签体系 ----------------
   function renderTags() {
     var groups = ['形态', '梯队', '特色'];
+    // 每个标签的涨停家数（从画像股中统计盘中实际涨停的）
+    var ztByTag = {};
+    TG.stocks.forEach(function (s) {
+      if (!isLimitUp(s)) return;
+      (s.tags || []).forEach(function (t) { ztByTag[t] = (ztByTag[t] || 0) + 1; });
+    });
     $('#tagCloud').innerHTML = groups.map(function (g) {
-      return '<div class="tag-group"><div class="tg-title">' + g + '标签</div><div class="tg-items">' +
-        TG.defs.filter(function (d) { return d.group === g; }).map(function (d) {
+      var defs = TG.defs.filter(function (d) { return d.group === g; })
+        .sort(function (a, b) { return (ztByTag[b.name] || b.count) - (ztByTag[a.name] || a.count) || b.count - a.count; });
+      return '<div class="tag-group"><div class="tg-title">' + g + '标签 <small>按热度排序</small></div><div class="tg-items">' +
+        defs.map(function (d) {
           return '<button class="tag-chip' + (state.tagSel === d.name ? ' on' : '') + '" data-tag="' + esc(d.name) +
-            '" style="--tc:' + toneColor(d.tone) + '" title="' + esc(d.desc) + '">' + esc(d.name) + '<span>' + d.count + '</span></button>';
+            '" style="--tc:' + toneColor(d.tone) + '" title="' + esc(d.desc) + '">' + esc(d.name) +
+            '<span class="chip-hot"><i>' + (ztByTag[d.name] || 0) + '</i>涨停</span></button>';
         }).join('') + '</div></div>';
     }).join('') + '<button id="tagClear" class="preset-btn">显示全部</button>';
     $$('#tagCloud .tag-chip').forEach(function (b) {
@@ -188,7 +206,8 @@
     var def = TG.defs.filter(function (d) { return d.name === state.tagSel; })[0];
     $('#tagFilterHint').textContent = state.tagSel ? ('已筛选：' + state.tagSel + ' · ' + list.length + ' 只') : ('共 ' + TG.stocks.length + ' 只画像股');
     $('#tagStocks').innerHTML = list.slice(0, 40).map(function (s) {
-      return '<div class="tag-stock" data-code="' + esc(s.code) + '"><div><b>' + esc(s.name) + '</b><span class="code">' + esc(s.code.toUpperCase()) + '</span></div>' +
+      return '<div class="tag-stock' + (isLimitUp(s) ? ' on' : '') + '" data-code="' + esc(s.code) + '"><div>' + ztBold(s) +
+        '<span class="code">' + esc(s.code.toUpperCase()) + '</span><span class="tag-sector">' + esc(s.hybk || s.sector || '') + '</span></div>' +
         '<span class="lbc">' + s.lbc + ' 板</span><span class="fund">' + yi(s.fund) + ' 亿</span>' +
         '<div class="tag-line">' + s.tags.slice(0, 4).map(function (t) {
           var dd = TG.defs.filter(function (x) { return x.name === t; })[0];
@@ -196,15 +215,35 @@
         }).join('') + '</div></div>';
     }).join('') || '<div class="empty-state">该标签暂无命中股票。</div>';
     $$('#tagStocks .tag-stock').forEach(function (el) { el.onclick = function () { detail(el.dataset.code); }; });
+    var sectorMap = {};
+    list.forEach(function (s) {
+      var k = s.hybk || s.sector || '其他';
+      var g = sectorMap[k] || (sectorMap[k] = { name: k, total: 0, zt: 0 });
+      g.total++; if (isLimitUp(s)) g.zt++;
+    });
+    var sectorRows = Object.keys(sectorMap).map(function (k) { return sectorMap[k]; })
+      .sort(function (a, b) { return b.zt - a.zt || b.total - a.total; }).slice(0, 20);
     $('#tagDetail').innerHTML = '<h4>' + esc(state.tagSel || '标签口径说明') + '</h4>' +
-      '<div class="td-sub">' + esc(def ? def.desc : '全部标签均按公开日线 OHLCV、涨跌停池与龙虎榜席位名称自主判定，点击左侧标签可筛选，点击股票可打开详情。') + '</div>' +
+      '<div class="td-sub">' + esc(def ? def.desc : '全部标签均按公开日线 OHLCV、涨跌停池与龙虎榜席位名称自主判定，点击标签查看相关板块股票，点击股票可打开详情。') + '</div>' +
       '<div class="td-metrics">' + [
-        ['命中股票', list.length + ' 只'], ['平均连板', (list.length ? (list.reduce(function (a, s) { return a + n(s.lbc); }, 0) / list.length).toFixed(1) : 0) + ' 板'],
-        ['平均封单占比', (list.length ? (list.reduce(function (a, s) { return a + n(s.fundRatio); }, 0) / list.length).toFixed(0) : 0) + '%'],
-        ['平均量比', list.length ? (list.reduce(function (a, s) { return a + n(s.volRatio5); }, 0) / list.length).toFixed(2) : '—']
+        ['命中股票', list.length + ' 只'], ['其中涨停', list.filter(isLimitUp).length + ' 只'],
+        ['平均连板', (list.length ? (list.reduce(function (a, s) { return a + n(s.lbc); }, 0) / list.length).toFixed(1) : 0) + ' 板'],
+        ['涉及板块', sectorRows.length + ' 个']
       ].map(function (g) { return '<div class="g"><div class="k">' + g[0] + '</div><div class="v">' + esc(g[1]) + '</div></div>'; }).join('') + '</div>' +
+      (sectorRows.length ? '<div class="dt-label">相关板块 <span>点板块跳转题材库</span></div><div class="tag-sectors">' +
+        sectorRows.map(function (g) {
+          return '<button class="tag-sector-chip" data-sector="' + esc(g.name) + '">' + esc(g.name) + '<i class="zt-cnt">' + g.zt + ' 涨停</i><small>' + g.total + ' 只</small></button>';
+        }).join('') + '</div>' : '') +
       (state.tagSel ? '<div class="td-actions"><button id="applyTag" class="btn-primary">按此标签运行自定义选股</button></div>' : '') +
       '<div class="pulse-note">标签为自主定义的形态/梯队/特色代理口径，同名的开盘啦官方标签由研究团队人工维护，二者不等价。</div>';
+    $$('#tagDetail .tag-sector-chip').forEach(function (b) {
+      b.onclick = function () {
+        location.hash = 'themes';
+        if (window.WorkbenchPulse && window.WorkbenchPulse.activate) window.WorkbenchPulse.activate('themes');
+        var target = (window.WorkbenchPulse && window.WorkbenchPulse.state.themes || []).filter(function (t) { return t.name === b.dataset.sector; })[0];
+        if (target && window.WorkbenchPulse.state) window.WorkbenchPulse.state.selectedTheme = target.name;
+      };
+    });
     if (state.tagSel && $('#applyTag')) {
       $('#applyTag').onclick = function () {
         if (window.AnbeiSmart && window.AnbeiSmart.applyTag) window.AnbeiSmart.applyTag(state.tagSel, list.map(function (s) { return s.code; }));
