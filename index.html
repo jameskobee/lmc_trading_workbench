@@ -1,0 +1,368 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="color-scheme" content="dark light">
+<title>工作台 · Trading Workbench</title>
+<script>try{var t=localStorage.getItem('anbei-theme');if(!t)t='dark';document.documentElement.setAttribute('data-theme',t);}catch(e){document.documentElement.setAttribute('data-theme','dark');}</script>
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<div class="aurora" aria-hidden="true"><i class="a1"></i><i class="a2"></i><i class="a3"></i></div>
+
+<header class="topbar">
+  <button id="brand" aria-label="首页">
+    <svg viewBox="0 0 36 36" fill="none" stroke="currentColor" stroke-width="4.2" stroke-linecap="round"><path d="M4 23 14 6M9 30 23 6M18 30 32 6M27 30 33 20"/></svg>
+    <b>工作台</b>
+  </button>
+  <nav id="nav" aria-label="主导航">
+    <button data-k="home" class="on">首页</button>
+    <button data-k="tool" data-tool="cockpit">市场看板</button>
+    <button data-k="tool" data-tool="tracker">国家队跟踪</button>
+    <button data-k="tool" data-tool="jin10">金十增强</button>
+    <button data-k="tool" data-tool="chan">缠论看盘</button>
+    <button data-k="tool" data-tool="daily">智能分析</button>
+    <button data-k="smart" class="nav-hi">智能选股</button>
+    <button data-k="tool" data-tool="pattern">诊断个股</button>
+    <button data-k="tool" data-tool="race">双龙戏珠</button>
+  </nav>
+  <div class="actions">
+    <button id="dataBtn" aria-label="数据源与更新" title="数据源与更新"></button>
+    <button id="aiBtn" aria-label="AI 对话" title="AI 对话"></button>
+    <button id="themeBtn" aria-label="切换主题" title="切换主题"></button>
+    <button id="refreshBtn" aria-label="刷新行情" title="刷新行情"></button>
+  </div>
+</header>
+
+<main>
+  <section class="view on" id="view-home">
+    <div class="hero">
+      <div class="hero-l">
+        <div class="clock"><span class="dot"></span>北京时间 <b id="clock">--:--:--</b></div>
+        <h1>TRADING<br><span>WORKBENCH</span></h1>
+        <div class="hero-cta">
+          <button class="btn-primary" data-goto="tool" data-tool="cockpit">进入市场看板 <svg width="16" height="16" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M3 10h14m-6-6 6 6-6 6"/></svg></button>
+          <button class="btn-ghost" data-goto="smart">智能选股</button>
+        </div>
+      </div>
+      <div class="hero-r">
+        <div class="index-snap">
+          <div class="snap-title">指数快照 <span id="snap-date">--</span> <b class="live">LIVE</b></div>
+          <div id="heroIndexes"></div>
+        </div>
+      </div>
+    </div>
+    <div class="stat-row" id="statRow"></div>
+    <div class="grid-2">
+      <div class="panel">
+        <div class="panel-head"><h3>选股速览</h3><button class="link" data-goto="smart" data-smart-target="picker">进入选股中心 →</button></div>
+        <div id="homePicks" class="mini-picks"></div>
+      </div>
+      <div class="panel">
+        <div class="panel-head"><h3>快捷入口</h3><span class="muted">常用功能</span></div>
+        <div class="nav-cards">
+          <button class="nc" data-goto="smart"><b>智能选股</b><span>多种选股模式 · 全指标自定义 · 股票池 · 模式规则 · 我的自选</span></button>
+          <button class="nc" data-goto="tool" data-tool="daily"><b>智能分析</b><span>每日智能复盘与个股分析</span></button>
+          <button class="nc" data-goto="tool" data-tool="pattern"><b>诊断个股</b><span>输入个股代码，做多维度诊断</span></button>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 所有选股相关功能集中在这一页 -->
+  <section class="view" id="view-smart">
+    <div class="view-head"><div><h2>智能选股</h2><p>模式、规则、结果与自选集中管理 · 当前数据覆盖全市场 <b id="smartUniverse">--</b> 只股票</p></div><span class="badge" id="smartMode">当前：南京路彼岸模式</span></div>
+    <div class="smart-tabs" id="smartTabs" role="tablist">
+      <button class="on" data-smart-tab="scan">模式选股</button>
+      <button data-smart-tab="themes">题材库</button>
+      <button data-smart-tab="sentiment">市场情绪</button>
+      <button data-smart-tab="lhb">实时龙虎榜</button>
+      <button data-smart-tab="insights">独家标签</button>
+      <button data-smart-tab="picker">精选股票池</button>
+      <button data-smart-tab="model">模式规则</button>
+      <button data-smart-tab="watch">我的自选 <span id="watchTabN">0</span></button>
+    </div>
+
+    <div class="smart-panel on" id="smart-panel-scan">
+      <div class="smart-layout">
+        <div class="panel mode-panel">
+          <div class="panel-head"><h3>选股模式</h3><span class="muted">选择一种，或自定义</span></div>
+          <div class="mode-list" id="modeList"></div>
+          <div class="custom-box" id="customBox">
+            <div class="panel-head custom-panel-head"><div><h4>全指标自定义</h4><span class="muted" id="customIndicatorCount">—</span></div><span class="badge" id="customActiveCount">0 项启用</span></div>
+            <div class="custom-toolbar">
+              <button id="presetTrend" class="preset-btn">趋势突破</button>
+              <button id="presetSteady" class="preset-btn">低波稳健</button>
+              <button id="presetEmotion" class="preset-btn">情绪热点</button>
+              <button id="customReset" class="preset-btn">恢复默认</button>
+              <button id="customClear" class="preset-btn">全部停用</button>
+              <button id="clearTheme" class="preset-btn" hidden>清除范围</button>
+            </div>
+            <div id="themeBadge" class="theme-badge" hidden></div>
+            <div class="custom-note">开关用于硬性筛选，最小值 / 最大值构成允许区间；下方分类权重只影响入选后的综合排序。情绪类为日线代理指标。</div>
+            <div id="customRules"></div>
+            <div class="weight-section">
+              <div class="panel-head"><h4>分类权重</h4><span class="muted">自动归一化</span></div>
+              <div id="customWeights"></div>
+            </div>
+          </div>
+          <button id="runScan" class="btn-primary run-btn">运行选股 <svg width="16" height="16" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M3 10h14m-6-6 6 6-6 6"/></svg></button>
+          <div class="scan-meta" id="scanMeta"></div>
+        </div>
+        <div class="panel result-panel">
+          <div class="panel-head"><h3>选股结果</h3><span class="muted" id="smartCount">—</span></div>
+          <div class="result-bar"><span>共 <b id="smartResultN">0</b> 只入选</span><button class="link" id="addAllWatch">全部加入自选</button></div>
+          <div class="result-rule" id="smartRuleLine"></div>
+          <div id="smartResults" class="smart-results"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- 参考形态：题材库 / 市场情绪 / 实时龙虎榜 -->
+    <div class="smart-panel" id="smart-panel-themes">
+      <div class="section-intro"><div><h3>题材库</h3><p>热门题材、涨停个数、最高连板、封板资金与概念板块强度</p></div>
+        <div class="pulse-head-actions"><span class="badge" id="themeDate">--</span><button id="pulseRefresh" class="btn-ghost sm">刷新实时数据</button></div></div>
+      <div class="pulse-stat-row" id="themeStats"></div>
+      <div class="panel">
+        <div class="panel-head"><h3>热门题材强度</h3><span class="muted" id="themeSource">公开涨跌停池与概念行情聚合</span></div>
+        <div class="theme-layout">
+          <div id="themeList" class="theme-list"></div>
+          <div id="themeDetail" class="theme-detail"></div>
+        </div>
+      </div>
+      <div class="panel">
+        <div class="panel-head"><h3>概念板块热度</h3><span class="muted">新浪概念板块 · 按涨幅排序</span></div>
+        <div id="conceptList" class="concept-list"></div>
+      </div>
+      <div class="pulse-note" id="pulseSourceNote"></div>
+    </div>
+
+    <div class="smart-panel" id="smart-panel-sentiment">
+      <div class="section-intro"><div><h3>市场情绪</h3><p>涨跌家数、涨跌停表现、连板高度、大幅回撤、权重表现与量能变化</p></div><span class="badge" id="sentimentDate">--</span></div>
+      <div class="pulse-stat-row" id="sentimentStats"></div>
+      <div class="pulse-grid">
+        <div class="panel">
+          <div class="panel-head"><h3>情绪温度计</h3><span class="muted">0–100 综合代理分</span></div>
+          <div id="emotionGauge" class="emotion-gauge"></div>
+        </div>
+        <div class="panel">
+          <div class="panel-head"><h3>近 30 日情绪趋势</h3><span class="muted">涨停数 / 上涨占比</span></div>
+          <div id="historyChart" class="history-chart"></div>
+        </div>
+      </div>
+      <div class="pulse-grid">
+        <div class="panel">
+          <div class="panel-head"><h3>连板梯队</h3><span class="muted">按涨停池连板数聚合</span></div>
+          <div id="lbcLadder" class="ladder"></div>
+        </div>
+        <div class="panel">
+          <div class="panel-head"><h3>情绪维度拆解</h3><span class="muted">越高越偏暖</span></div>
+          <div id="emotionFactors" class="factors"></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="smart-panel" id="smart-panel-lhb">
+      <div class="section-intro"><div><h3>实时龙虎榜</h3><p>公开主力资金强度榜 + 交易所盘后龙虎榜明细与买入席位</p></div><span class="badge" id="lhbDate">--</span></div>
+      <div class="pulse-stat-row" id="lhbStats"></div>
+      <div class="panel">
+        <div class="panel-head"><h3>主力资金强度榜</h3><div class="chips" id="fundSortChips"></div></div>
+        <div id="fundTable" class="pulse-table"></div>
+        <div class="pulse-note" id="fundNote"></div>
+      </div>
+      <div class="panel">
+        <div class="panel-head"><h3>交易所龙虎榜 · 盘后明细</h3><span class="muted">点击一行查看买入席位</span></div>
+        <div id="lhbTable" class="pulse-table"></div>
+        <div id="seatDetail" class="seat-detail"></div>
+      </div>
+    </div>
+
+    <!-- 开盘啦独家标签与算法：基于公开数据的自主等价复刻 -->
+    <div class="smart-panel" id="smart-panel-insights">
+      <div class="section-intro"><div><h3>独家标签 · 算法复刻</h3><p>板块强度、区间强度时间轴、情绪周期、量能预测、竞价/大单代理、席位分类与个股形态标签</p></div><span class="badge" id="insightDate">--</span></div>
+      <div class="pulse-stat-row" id="insightStats"></div>
+      <div class="pulse-note algo-note" id="insightAlgoNote"></div>
+
+      <div class="panel">
+        <div class="panel-head"><h3>板块强度 · 独创指标复刻</h3><span class="muted" id="strengthFormula">9 维加权 · 自主归一化</span></div>
+        <div class="insight-split">
+          <div id="strengthList" class="strength-list"></div>
+          <div id="strengthDetail" class="strength-detail"></div>
+        </div>
+      </div>
+
+      <div class="panel">
+        <div class="panel-head"><h3>区间强度时间轴</h3><span class="muted" id="intervalRange">--</span></div>
+        <div class="interval-controls">
+          <label>起点 <input type="range" id="rangeStart" min="0" max="39" value="30"></label>
+          <label>终点 <input type="range" id="rangeEnd" min="0" max="39" value="39"></label>
+          <div class="quick-ranges" id="quickRanges"></div>
+        </div>
+        <div id="intervalChart" class="interval-chart"></div>
+        <div id="intervalTable" class="pulse-table"></div>
+      </div>
+
+      <div class="pulse-grid">
+        <div class="panel">
+          <div class="panel-head"><h3>情绪周期状态机</h3><span class="muted" id="cyclePhase">--</span></div>
+          <div id="cycleChart" class="cycle-chart"></div>
+          <div id="cycleTurns" class="turns"></div>
+        </div>
+        <div class="panel">
+          <div class="panel-head"><h3>市场量能预测 · 日线代理</h3><span class="muted" id="volumeState">--</span></div>
+          <div id="volumeForecast" class="volume-forecast"></div>
+        </div>
+      </div>
+
+      <div class="panel">
+        <div class="panel-head"><h3>个股形态与板块特色标签</h3><span class="muted" id="tagFilterHint">点击标签筛选</span></div>
+        <div id="tagCloud" class="tag-cloud"></div>
+        <div class="insight-split">
+          <div id="tagStocks" class="tag-stocks"></div>
+          <div id="tagDetail" class="tag-detail"></div>
+        </div>
+      </div>
+
+      <div class="panel">
+        <div class="panel-head"><h3>竞价强度 / 大单净量代理</h3><span class="muted">3 组代理榜</span></div>
+        <div class="proxy-grid" id="proxyGrid"></div>
+        <div class="pulse-note" id="proxyNote"></div>
+      </div>
+
+      <div class="pulse-grid">
+        <div class="panel">
+          <div class="panel-head"><h3>席位分类 · 游资解密代理</h3><span class="muted" id="seatTotal">--</span></div>
+          <div id="seatSummary" class="seat-summary"></div>
+          <div id="seatRows" class="seat-rows"></div>
+        </div>
+        <div class="panel">
+          <div class="panel-head"><h3>涨停发酵时间轴</h3><span class="muted">按首次封板时间</span></div>
+          <div id="timelineSlots" class="timeline-slots"></div>
+          <div id="timelineStocks" class="timeline-stocks"></div>
+        </div>
+      </div>
+      <div class="pulse-note" id="insightDisclaimer"></div>
+    </div>
+
+    <div class="smart-panel" id="smart-panel-picker">
+      <div class="section-intro"><div><h3>精选股票池</h3><p>全市场 <b id="universeN">--</b> 只扫描 · 当前模式候选 <b id="pickN">--</b> 只</p></div><span class="badge" id="scanTime">--</span></div>
+      <div class="panel filter-panel">
+        <div class="filter-line"><span class="flabel">风格</span><div class="chips" id="styleChips"></div></div>
+        <div class="filter-line"><span class="flabel">条件</span><div class="chips" id="condChips"></div></div>
+        <div class="filter-line"><span class="flabel">排序</span><div class="chips" id="sortChips"></div></div>
+        <div class="filter-line search-line"><input id="searchInput" placeholder="搜索代码 / 名称 / 行业…"><button id="resetBtn" class="btn-ghost sm">重置</button></div>
+      </div>
+      <div class="result-bar"><span>共 <b id="resultN">0</b> 只</span><span class="muted" id="resultHint">点击卡片查看评分拆解与匹配理由</span></div>
+      <div id="stockGrid" class="stock-grid"></div>
+    </div>
+
+    <div class="smart-panel" id="smart-panel-model">
+      <div class="section-intro"><div><h3>模式规则</h3><p>选择一种交易模式，查看它的学习来源、决策闭环与可执行条件</p></div><span class="badge" id="modelCount">--</span></div>
+      <div class="panel model-picker-panel">
+        <div class="panel-head"><h3>选择交易模式</h3><span class="muted">交易者档案与中性量化口径分开管理</span></div>
+        <div class="model-picker-row">
+          <select id="modelSelect" aria-label="选择交易模式"><option value="">— 请选择交易模式 —</option></select>
+          <span class="badge" id="modelBadge">未选择</span>
+          <button class="btn-ghost sm" id="modelGoScan">用此模式选股</button>
+        </div>
+        <div id="modelIntro" class="model-intro"></div>
+      </div>
+      <div id="modelProfile"></div>
+      <div class="panel mode-extension">
+        <div class="panel-head"><h3>如何新增一位交易者的模式</h3><span class="muted">配置驱动 · traders.js + modes.js</span></div>
+        <div class="config-flow" id="modelGuide"></div>
+      </div>
+    </div>
+
+    <div class="smart-panel" id="smart-panel-watch">
+      <div class="section-intro"><div><h3>我的自选</h3><p>本地保存，点击股票卡片上的 ☆ 收藏或取消</p></div><span class="badge" id="watchN">0 只</span></div>
+      <div id="watchGrid" class="stock-grid"></div>
+      <div id="watchEmpty" class="empty-state">还没有自选股。在模式选股或股票池中点亮 ☆ 收藏。</div>
+    </div>
+  </section>
+
+  <section class="view tool-view" id="view-tool">
+    <div class="tool-stage">
+      <iframe id="toolFrame" title="工具" allow="fullscreen"></iframe>
+    </div>
+  </section>
+</main>
+
+<div id="drawer" class="drawer" aria-hidden="true">
+  <div class="drawer-mask" data-close></div>
+  <div class="drawer-body">
+    <button class="drawer-close" data-close aria-label="关闭">×</button>
+    <div id="drawerContent"></div>
+    <div id="planBox" class="plan-box"></div>
+  </div>
+</div>
+
+<div id="aiPanel" class="ai-panel" aria-hidden="true">
+  <div class="ai-mask" data-ai-close></div>
+  <div class="ai-inner">
+    <div class="ai-head"><div><h3>AI 对话</h3><p>WorkBuddy 免密钥模型 · 自动带上当前模式与个股上下文</p></div><button class="ai-close" data-ai-close aria-label="关闭">×</button></div>
+    <div class="ai-config">
+      <select id="aiProvider" aria-label="接口来源"><option value="workbuddy">WorkBuddy 接口（免密钥）</option><option value="custom">自定义 OpenAI 兼容接口</option></select>
+      <select id="aiModel" aria-label="模型"><option value="">加载模型中…</option></select>
+      <button class="btn-ghost sm" id="aiClear">新对话</button>
+    </div>
+    <div id="aiCustomCfg" class="ai-custom" hidden>
+      <input id="aiBaseUrl" placeholder="接口地址，如 https://…/v1/chat/completions">
+      <input id="aiApiKey" type="password" placeholder="API Key（仅存本机浏览器）">
+      <input id="aiCustomModel" placeholder="模型名">
+      <button class="btn-ghost sm" id="aiSaveCfg">保存配置</button>
+    </div>
+    <div id="aiMessages" class="ai-messages"></div>
+    <div class="ai-status" id="aiStatus"></div>
+    <div class="ai-input-row">
+      <textarea id="aiInput" rows="2" placeholder="例如：用当前模式解读这只股票的交易计划，或帮我理解三线红的条件"></textarea>
+      <button id="aiSend" class="btn-primary sm">发送</button>
+      <button id="aiStop" class="btn-ghost sm" hidden>停止</button>
+    </div>
+    <div class="pulse-note">默认走 WorkBuddy 云服务免密钥大模型；本地预览因域名未发布可能触发 Origin 校验，此时可在上方切到「自定义 OpenAI 兼容接口」并填写自己的地址与 Key（只保存在本机浏览器，不上传）。模型输出仅供研究参考，不构成投资建议。</div>
+  </div>
+</div>
+
+<div id="dsPanel" class="ds-panel" aria-hidden="true">
+  <div class="ds-mask" data-ds-close></div>
+  <div class="ds-inner">
+    <div class="ds-head">
+      <div><h3>数据源与更新</h3><p>实时信息由本机自主获取，不依赖任何第三方工作台</p></div>
+      <button class="ds-close" data-ds-close aria-label="关闭">×</button>
+    </div>
+    <div id="dsDeclare" class="ds-declare"></div>
+    <div class="ds-actions">
+      <button class="btn-primary sm" id="dsRefresh">立即刷新实时快照</button>
+      <button class="btn-ghost sm" id="dsReload">重新载入页面</button>
+      <span class="ds-state" id="dsState"></span>
+    </div>
+    <div class="ds-tabs" id="dsTabs">
+      <button class="on" data-ds-tab="live">实时直连</button>
+      <button data-ds-tab="snapshot">本地快照</button>
+      <button data-ds-tab="log">更新日志</button>
+    </div>
+    <div class="ds-body" id="dsBody"></div>
+  </div>
+</div>
+
+<footer class="footer">工作台 · 实时行情由本机直连公开接口自主获取，快照由本机定时任务生成，不依赖任何第三方工作台 · 仅供个人研究，不构成投资建议</footer>
+
+<script src="data.js"></script>
+<script src="market.js"></script>
+<script src="app.js"></script>
+<script src="modes.js"></script>
+<script src="smart.js"></script>
+<script src="pulse-data.js"></script>
+<script src="pulse.js"></script>
+<script src="insights-data.js"></script>
+<script src="insights.js"></script>
+<script src="traders.js"></script>
+<script src="models-view.js"></script>
+<script src="plan.js"></script>
+<script defer src="https://cdn.jsdelivr.net/npm/@tencent-ai/workbuddy-cloud-sdk@dev/lib/index.global.js"></script>
+<script defer src="cloud-config.js"></script>
+<script defer src="ai.js"></script>
+<script defer src="datasource.js"></script>
+</body>
+</html>
