@@ -7,9 +7,9 @@
 <title>工作台 · Trading Workbench</title>
 <script>try{var t=localStorage.getItem('anbei-theme');if(!t)t='dark';document.documentElement.setAttribute('data-theme',t);}catch(e){document.documentElement.setAttribute('data-theme','dark');}</script>
 <link rel="stylesheet" href="styles.css">
+<link rel="stylesheet" href="score-view.css">
 </head>
 <body>
-<div class="aurora" aria-hidden="true"><i class="a1"></i><i class="a2"></i><i class="a3"></i></div>
 
 <header class="topbar">
   <button id="brand" aria-label="首页">
@@ -36,42 +36,41 @@
 
 <main>
   <section class="view on" id="view-home">
-    <div class="hero">
-      <div class="hero-l">
-        <div class="clock"><span class="dot"></span>北京时间 <b id="clock">--:--:--</b></div>
-        <h1>TRADING<br><span>WORKBENCH</span></h1>
-        <div class="hero-cta">
-          <button class="btn-primary" data-goto="tool" data-tool="cockpit">进入市场看板 <svg width="16" height="16" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M3 10h14m-6-6 6 6-6 6"/></svg></button>
-          <button class="btn-ghost" data-goto="smart">智能选股</button>
-        </div>
-      </div>
-      <div class="hero-r">
-        <div class="index-snap">
-          <div class="snap-title">指数快照 <span id="snap-date">--</span> <b class="live">LIVE</b></div>
-          <div id="heroIndexes"></div>
-        </div>
-      </div>
+    <div class="overview-head">
+      <h1>市场概览</h1>
+      <div class="clock">北京时间 <b id="clock">--:--:--</b></div>
+      <button class="btn-primary" data-goto="tool" data-tool="cockpit">市场看板 ↗</button>
     </div>
-    <div class="stat-row" id="statRow"></div>
-    <div class="grid-2">
-      <div class="panel">
-        <div class="panel-head"><h3>选股速览</h3><button class="link" data-goto="smart" data-smart-target="picker">进入选股中心 →</button></div>
-        <div id="homePicks" class="mini-picks"></div>
-      </div>
-      <div class="panel">
-        <div class="panel-head"><h3>快捷入口</h3><span class="muted">常用功能</span></div>
-        <div class="nav-cards">
-          <button class="nc" data-goto="smart"><b>智能选股</b><span>多种选股模式 · 全指标自定义 · 股票池 · 模式规则 · 我的自选</span></button>
-          <button class="nc" data-goto="tool" data-tool="daily"><b>智能分析</b><span>每日智能复盘与个股分析</span></button>
-          <button class="nc" data-goto="tool" data-tool="pattern"><b>诊断个股</b><span>输入个股代码，做多维度诊断</span></button>
+    <div class="quotes"><span id="snap-date"></span><div id="heroIndexes"></div></div>
+    <div class="overview">
+      <section class="panel">
+        <div class="panel-head"><h3>涨跌分布</h3><span id="sample"></span></div>
+        <div id="breadthChart"></div>
+      </section>
+      <section class="panel">
+        <div class="panel-head"><h3>板块涨幅榜</h3><span>等权均值 · 至少 10 只</span></div>
+        <div id="sectors"></div>
+      </section>
+      <section class="panel shortlist">
+        <div class="panel-head"><h3>选股速览</h3><button class="link" data-goto="smart" data-smart-target="picker">查看股票池 →</button></div>
+        <div id="homePicks"></div>
+      </section>
+      <section class="panel shortcuts">
+        <div class="panel-head"><h3>选股工作区</h3><button class="link" data-goto="smart">智能选股 →</button></div>
+        <div id="statRow"></div>
+        <div class="routes">
+          <button data-goto="smart" data-smart-target="watch">我的自选</button>
+          <button data-goto="smart" data-smart-target="themes">题材库</button>
+          <button data-goto="tool" data-tool="daily">智能分析</button>
+          <button data-goto="tool" data-tool="pattern">诊断个股</button>
         </div>
-      </div>
+      </section>
     </div>
   </section>
 
   <!-- 所有选股相关功能集中在这一页 -->
   <section class="view" id="view-smart">
-    <div class="view-head"><div><h2>智能选股</h2><p>模式、规则、结果与自选集中管理 · 当前数据覆盖全市场 <b id="smartUniverse">--</b> 只股票</p></div><span class="badge" id="smartMode">当前：南京路彼岸模式</span></div>
+    <div class="view-head"><div><h2>智能选股</h2><p>扫描范围 <b id="smartUniverse">--</b> 只股票</p></div><span class="badge" id="smartMode">当前：南京路彼岸模式</span></div>
     <div class="smart-tabs" id="smartTabs" role="tablist">
       <button class="on" data-smart-tab="scan">模式选股</button>
       <button data-smart-tab="themes">题材库</button>
@@ -87,7 +86,7 @@
     <div class="smart-panel on" id="smart-panel-scan">
       <div class="smart-layout">
         <div class="panel mode-panel">
-          <div class="panel-head"><h3>选股模式</h3><span class="muted">一个交易者模式 + 自定义条件</span></div>
+          <div class="panel-head"><h3>选股模式</h3><span class="muted">选择筛选条件</span></div>
           <div class="mode-list" id="modeList"></div>
           <div class="view-strip" id="modeViews" hidden></div>
           <div class="custom-box" id="customBox">
@@ -109,6 +108,7 @@
         </div>
         <div class="panel result-panel">
           <div class="panel-head"><h3>选股结果</h3><span class="muted" id="smartCount">—</span></div>
+          <div id="scoreGuide"></div>
           <div class="result-bar"><span>共 <b id="smartResultN">0</b> 只入选</span><button class="link" id="addAllWatch">全部加入自选</button></div>
           <div class="result-rule" id="smartRuleLine"></div>
           <div id="smartResults" class="smart-results"></div>
@@ -325,10 +325,12 @@
   </div>
 </div>
 
-<footer class="footer">工作台 · 实时行情由浏览器直连公开接口自主获取，不依赖任何第三方工作台 · 仅供个人研究，不构成投资建议</footer>
+<footer class="footer">行情与扫描结果可能存在延迟 · 仅供个人研究，不构成投资建议</footer>
 
 <script src="data.js"></script>
 <script src="market.js"></script>
+<script src="score-data.js"></script>
+<script src="score-view.js"></script>
 <script src="app.js"></script>
 <script src="modes.js"></script>
 <script src="nodes.js"></script>

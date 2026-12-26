@@ -191,11 +191,12 @@
     $('#modeList').innerHTML = MODES.map(function (m) {
       return '<div class="mode-item' + (m.id === currentMode ? ' on' : '') + '" data-mode="' + m.id + '">' +
         '<div class="mh"><span>' + m.name + '</span><span class="mbadge">' + (m.badge || '模式') + '</span></div>' +
-        '<div class="md">' + (m.desc || '') + '</div>' +
-        (m.source ? '<div class="mode-source">依据：' + m.source + '</div>' : '') + '</div>';
+        '<div class="md">' + (m.id === 'custom' ? '按指标范围筛选，保留彼岸模式评分。' : (m.desc || '').split('。')[0].split('，复刻')[0]) + '</div>' +
+        '<details><summary>模式说明与来源</summary><div class="md">' + (m.desc || '') + '</div>' +
+        (m.source ? '<div class="mode-source">' + m.source + '</div>' : '') + '</details></div>';
     }).join('');
     $$('#modeList .mode-item').forEach(function (el) {
-      el.onclick = function () { chooseMode(el.dataset.mode); };
+      el.onclick = function (e) { if (!e.target.closest("details")) chooseMode(el.dataset.mode); };
     });
   }
   // 视角是同一模式内的筛选角度，切换视角不改变模式、也不改变分数。
@@ -388,10 +389,7 @@
       cond += ' · ' + (custom.themeType || '题材') + '范围：' + custom.theme;
       if (!totalResults) cond += '（条件叠加后无命中，可放宽阈值或清除范围）';
     }
-    $('#scanMeta').innerHTML = '扫描 ' + MARKET.length.toLocaleString() + ' 只 · 入选 ' + totalResults + ' 只 · ' + cond +
-      (m.source ? '<br>模式依据：' + m.source : '') +
-      '<br>综合分：彼岸模式总分（total_score，全站唯一口径）· 只决定观察优先级，不是买入信号' +
-      (window.WB_NODES ? '<br>节点状态：退出/落袋 · 可试错 · 持有观察 · 待确认（与「复盘习题」页同一套进出场规则）' : '');
+    $('#scanMeta').textContent = cond;
   }
 
   function valueText(v, f) {
