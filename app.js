@@ -417,7 +417,7 @@
     openDetail(hash.split('/')[1]);
   } else if (hash.indexOf('tool/') === 0) {
     openTool(hash.split('/')[1]);
-  } else if (['picker', 'model', 'watch', 'themes', 'sentiment', 'lhb', 'insights'].indexOf(hash) >= 0) {
+  } else if (['picker', 'model', 'case', 'watch', 'themes', 'sentiment', 'lhb', 'insights'].indexOf(hash) >= 0) {
     goto('smart', hash);
   } else if (['home', 'smart'].indexOf(hash) >= 0) goto(hash);
 })();

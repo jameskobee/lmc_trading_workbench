@@ -131,14 +131,17 @@
   var BY_KEY = {};
   INDICATORS.forEach(function (f) { BY_KEY[f.k] = f; });
 
-  var DEFAULT_WEIGHTS = { trend: 20, momentum: 20, volume: 10, volatility: 8, pattern: 15, relative: 10, emotion: 12, risk: 5 };
   var DEFAULT_ON = { rps50: [85, 100], rps120: [85, 100], rps250: [85, 100], aboveMa20: [1, 1], resist: [.8, 8], sectorRed: [2, 7], r20: [-50, 50] };
   var openGroups = { trend: true, momentum: true };
-  var custom = { filters: {}, weights: {} };
+  var custom = { filters: {} };
   var currentMode = MODES[0].id;
+  var currentView = '';
   var lastResults = [], totalResults = 0, activeDefs = [], runTimer = null;
 
   function getMode() { return MODES.filter(function (m) { return m.id === currentMode; })[0] || MODES[0]; }
+  function getViews() { return getMode().views || []; }
+  function activeView() { return getViews().filter(function (v) { return v.id === currentView; })[0] || null; }
+  function activeParams() { var v = activeView(); return (v && v.params) || getMode().params || {}; }
 
   function freshState() {
     var f = {};
@@ -147,8 +150,7 @@
       if (!f[k]) return;
       f[k] = { on: true, lo: DEFAULT_ON[k][0], hi: DEFAULT_ON[k][1] };
     });
-    var w = {}; Object.keys(DEFAULT_WEIGHTS).forEach(function (k) { w[k] = DEFAULT_WEIGHTS[k]; });
-    return { filters: f, weights: w, theme: '', themeCodes: [], themeType: '', touched: false };
+    return { filters: f, theme: '', themeCodes: [], themeType: '', touched: false };
   }
   function updateThemeBadge() {
     var el = $('#themeBadge'), btn = $('#clearTheme');
@@ -175,9 +177,6 @@
           };
         });
       }
-      if (saved && saved.weights) Object.keys(DEFAULT_WEIGHTS).forEach(function (k) {
-        if (Number.isFinite(+saved.weights[k])) custom.weights[k] = clamp(+saved.weights[k], 0, 100);
-      });
       if (saved && typeof saved.theme === 'string') custom.theme = saved.theme;
       if (saved && typeof saved.themeType === 'string') custom.themeType = saved.themeType;
       if (saved && Array.isArray(saved.themeCodes)) custom.themeCodes = saved.themeCodes.slice(0, 100);
@@ -199,14 +198,42 @@
       el.onclick = function () { chooseMode(el.dataset.mode); };
     });
   }
+  // 视角是同一模式内的筛选角度，切换视角不改变模式、也不改变分数。
+  function buildViewList() {
+    var box = $('#modeViews');
+    if (!box) return;
+    var views = getViews();
+    if (currentMode === 'custom' || !views.length) { box.innerHTML = ''; box.hidden = true; return; }
+    box.hidden = false;
+    box.innerHTML = '<span class="view-label">观察视角</span>' +
+      '<button class="view-chip' + (currentView ? '' : ' on') + '" data-view="">模式底线</button>' +
+      views.map(function (v) {
+        return '<button class="view-chip' + (v.id === currentView ? ' on' : '') + '" data-view="' + v.id +
+          '" title="' + (v.desc || '') + '">' + v.name + '</button>';
+      }).join('');
+    $$('#modeViews .view-chip').forEach(function (el) {
+      el.onclick = function () { chooseView(el.dataset.view); };
+    });
+  }
+  function modeLabel() {
+    var v = activeView();
+    return '当前：' + getMode().name + (v ? ' · ' + v.name : '');
+  }
+  function chooseView(id) {
+    currentView = id || '';
+    buildViewList();
+    $('#smartMode').textContent = modeLabel();
+    runScan();
+  }
   function chooseMode(id) {
     if (!MODES.filter(function (m) { return m.id === id; })[0]) return;
     currentMode = id;
     buildModeList();
+    buildViewList();
     var isCustom = currentMode === 'custom';
     $('.smart-layout').classList.toggle('custom-active', isCustom);
     $('#customBox').classList.toggle('show', isCustom);
-    $('#smartMode').textContent = '当前：' + getMode().name;
+    $('#smartMode').textContent = modeLabel();
     if (isCustom) buildCustomRules();
     runScan();
   }
@@ -237,7 +264,6 @@
             '<span class="unit">' + f.unit + '</span></div></div>';
         }).join('') + '</div></section>';
     }).join('');
-    buildWeights();
     updateActiveCount();
     $$('#customRules .ig-head').forEach(function (b) {
       b.onclick = function () {
@@ -268,20 +294,6 @@
     });
   }
 
-  function buildWeights() {
-    $('#customWeights').innerHTML = '<div class="weight-grid">' + GROUPS.map(function (g) {
-      return '<label class="weight-item"><span>' + g.n + '</span><b id="cw-' + g.k + '">' + custom.weights[g.k] + '%</b>' +
-        '<input type="range" data-weight="' + g.k + '" min="0" max="100" step="5" value="' + custom.weights[g.k] + '"></label>';
-    }).join('') + '</div>';
-    $$('#customWeights input[type=range]').forEach(function (inp) {
-      inp.oninput = function () {
-        custom.weights[inp.dataset.weight] = parseFloat(inp.value);
-        $('#cw-' + inp.dataset.weight).textContent = inp.value + '%';
-        custom.touched = true; saveState(); queueRun();
-      };
-      inp.onchange = runScan;
-    });
-  }
   function updateActiveCount() {
     $('#customActiveCount').textContent = getActiveDefs().length + ' 项启用';
     $$('#customRules .indicator-group').forEach(function (sec) {
@@ -293,30 +305,26 @@
   }
   function queueRun() { clearTimeout(runTimer); runTimer = setTimeout(runScan, 220); }
 
-  function setOnly(map, weights) {
+  function setOnly(map) {
     INDICATORS.forEach(function (f) { custom.filters[f.k].on = false; });
     Object.keys(map).forEach(function (k) {
       if (!custom.filters[k]) return;
       custom.filters[k] = { on: true, lo: map[k][0], hi: map[k][1] };
     });
-    Object.keys(weights || {}).forEach(function (k) { if (k in custom.weights) custom.weights[k] = weights[k]; });
     custom.touched = true; saveState(); buildCustomRules(); runScan();
   }
   function bindPresets() {
     $('#customReset').onclick = function () { custom = freshState(); saveState(); updateThemeBadge(); buildCustomRules(); runScan(); };
-    $('#customClear').onclick = function () { setOnly({}, {}); };
+    $('#customClear').onclick = function () { setOnly({}); };
     $('#clearTheme').onclick = function () { clearTheme(); };
     $('#presetTrend').onclick = function () {
-      setOnly({ rps50: [85, 100], rps120: [85, 100], rps250: [85, 100], maAlign: [1, 1], aboveMa20: [1, 1], r20: [-5, 50], new120: [1, 1], volRatio: [1.1, 2.8], atr14pct: [1, 12], maxDd60: [0, 30], sectorRed: [1, 7], emotionScore: [35, 100] },
-        { trend: 25, momentum: 25, volume: 10, volatility: 5, pattern: 15, relative: 10, emotion: 5, risk: 5 });
+      setOnly({ rps50: [85, 100], rps120: [85, 100], rps250: [85, 100], maAlign: [1, 1], aboveMa20: [1, 1], r20: [-5, 50], new120: [1, 1], volRatio: [1.1, 2.8], atr14pct: [1, 12], maxDd60: [0, 30], sectorRed: [1, 7], emotionScore: [35, 100] });
     };
     $('#presetSteady').onclick = function () {
-      setOnly({ rps50: [80, 100], rps120: [80, 100], rps250: [80, 100], maAlign: [1, 1], ma20Slope: [0, 12], r20: [-10, 35], atr14pct: [1, 7], hv20: [5, 55], maxDd60: [0, 22], resist: [0, 8], nmc: [100, 30000], amountYi: [1, 200], riskCount: [0, 0] },
-        { trend: 20, momentum: 15, volume: 10, volatility: 20, pattern: 5, relative: 10, emotion: 0, risk: 20 });
+      setOnly({ rps50: [80, 100], rps120: [80, 100], rps250: [80, 100], maAlign: [1, 1], ma20Slope: [0, 12], r20: [-10, 35], atr14pct: [1, 7], hv20: [5, 55], maxDd60: [0, 22], resist: [0, 8], nmc: [100, 30000], amountYi: [1, 200], riskCount: [0, 0] });
     };
     $('#presetEmotion').onclick = function () {
-      setOnly({ rps20: [80, 100], ret5: [0, 50], upDays5: [60, 100], limitUp20: [1, 9], volRatio1: [1, 8], turnover: [2, 50], emotionScore: [55, 100], sectorUpRatio: [45, 100], closePos: [55, 100], bigDown5: [0, 0], riskCount: [0, 1] },
-        { trend: 5, momentum: 20, volume: 15, volatility: 5, pattern: 10, relative: 10, emotion: 30, risk: 5 });
+      setOnly({ rps20: [80, 100], ret5: [0, 50], upDays5: [60, 100], limitUp20: [1, 9], volRatio1: [1, 8], turnover: [2, 50], emotionScore: [55, 100], sectorUpRatio: [45, 100], closePos: [55, 100], bigDown5: [0, 0], riskCount: [0, 1] });
     };
   }
 
@@ -324,14 +332,15 @@
     var s = custom.filters[f.k], v = i[f.k];
     return v != null && v >= s.lo && v <= s.hi;
   }
-  function passFilters(x, filters, customMode) {
+  // 自定义模式：只按启用的指标区间做硬筛选，不参与打分。
+  function passFilters(x) {
     var i = x.i || {};
-    if (customMode && custom.theme) {
+    if (custom.theme) {
       var inTheme = (custom.themeCodes || []).indexOf(x.c) >= 0 ||
         (custom.themeType !== '标签' && x.s === custom.theme);
       if (!inTheme) return false;
     }
-    var list = customMode ? getActiveDefs().map(function (f) { return [f.k, custom.filters[f.k].lo, custom.filters[f.k].hi]; }) : Object.keys(filters || {}).map(function (k) { return [k, filters[k][0], filters[k][1]]; });
+    var list = getActiveDefs().map(function (f) { return [f.k, custom.filters[f.k].lo, custom.filters[f.k].hi]; });
     for (var j = 0; j < list.length; j++) {
       var v = i[list[j][0]];
       if (v == null || v < list[j][1] || v > list[j][2]) return false;
@@ -339,66 +348,25 @@
     return true;
   }
 
-  // 常态评分：已有五种模式保持原来的量化口径。
-  function legacyScore(x, m) {
-    var p = m.params || {}, w = m.weights || {};
+  // 彼岸模式与各视角：沿用规则表底线做筛选，同样不参与打分。
+  function passParams(x, p) {
     var rpsMin = p.rps != null ? p.rps : 50;
-    if (x.r50 < rpsMin || x.r120 < rpsMin || x.r250 < rpsMin) return null;
-    if (p.aboveMa && !x.ma) return null;
-    if (p.newHigh && !x.nh) return null;
-    if (p.vcp && !x.vc) return null;
-    if (p.resist && x.rs < p.resist) return null;
-    if (p.sectorRed && x.sr < p.sectorRed) return null;
-    if (p.maxR20 && x.r20 > p.maxR20) return null;
-    if (p.minCap && x.nmc < p.minCap) return null;
-    var rpsScore = (x.r50 + x.r120 + x.r250) / 3;
-    var strict = p.strict || 95;
-    var strictBonus = (x.r50 >= strict && x.r120 >= strict && x.r250 >= strict) ? 8 : 0;
-    var base = (w.rps || 0) * rpsScore + (w.trend || 0) * x.tr + (w.leader || 0) * x.ld +
-      (w.resist || 0) * Math.min(100, x.rs * 30) + (w.node || 0) * x.nd + (w.sector || 0) * Math.min(100, x.sr * 25);
-    var shape = 0;
-    if (m.id === 'anbei') {
-      shape += x.nh ? 3 : 0; shape += x.vc ? 3 : 0;
-      shape += x.rs > 1 ? Math.min(4, x.rs * 2) : 0;
-      shape += x.sr >= 2 ? Math.min(4, x.sr) : 0;
-    }
-    return Math.round(Math.min(99, base + strictBonus + shape));
+    if (x.r50 < rpsMin || x.r120 < rpsMin || x.r250 < rpsMin) return false;
+    if (p.aboveMa && !x.ma) return false;
+    if (p.newHigh && !x.nh) return false;
+    if (p.vcp && !x.vc) return false;
+    if (p.resist && x.rs < p.resist) return false;
+    if (p.sectorRed && x.sr < p.sectorRed) return false;
+    if (p.maxR20 && x.r20 > p.maxR20) return false;
+    if (p.minCap && x.nmc < p.minCap) return false;
+    return true;
   }
 
-  var N = function (v) { return v == null ? 0 : +v; };
-  var band = function (v, lo, hi) { return v == null ? 0 : clamp((v - lo) / (hi - lo) * 100, 0, 100); };
-  var ideal = function (v, mid, half) { return v == null ? 0 : clamp(100 - Math.abs(v - mid) / half * 100, 0, 100); };
-  var avg = function (a) { var v = a.filter(function (x) { return x != null; }); return v.length ? v.reduce(function (x, y) { return x + y; }, 0) / v.length : 0; };
-  function groupScores(i) {
-    return {
-      trend: avg([N(i.aboveMa5) * 100, N(i.aboveMa20) * 100, N(i.aboveMa60) * 100, N(i.aboveMa120) * 100, N(i.maAlign) * 100,
-        band(i.ma20Slope, -2, 8), band(i.adx14, 12, 55), band(i.diSpread, -10, 35), band(i.high250Dist, -35, 0)]),
-      momentum: avg([N(i.rps20), N(i.rps50), N(i.rps120), N(i.rps250), ideal(i.rsi14, 62, 25), ideal(i.kdjK, 65, 30),
-        band(i.macdHistPct, -.5, 4), band(i.cci14, -50, 180), band(i.ret5, -8, 18), band(i.r20, -10, 45)]),
-      volume: avg([ideal(i.volRatio, 1.5, 1), ideal(i.volRatio1, 1.6, 1.5), band(i.mfi14, 35, 85), band(i.cmf20, -.15, .35),
-        band(i.obvSlope20, -20, 60), band(i.turnover, .5, 12), band(i.amountYi, .3, 25), band(i.pvCorr20, -.4, .7)]),
-      volatility: avg([ideal(i.atr14pct, 4, 3), ideal(i.bollPctB, 70, 45), ideal(i.bollWidth, 15, 15),
-        100 - band(i.hv20, 15, 100), 100 - band(i.maxDd20, 5, 35), 100 - band(i.maxDd60, 8, 55), 100 - band(i.amp5, 3, 12)]),
-      pattern: avg([N(i.vcp) * 100, N(i.new20) * 100, N(i.new60) * 100, N(i.new120) * 100, N(i.new250) * 100,
-        N(i.breakout20) * 100, band(i.closePos, 30, 95), 100 - band(i.upperShadow, 1, 8), 100 - band(i.gapPct, 6, 12) * .3,
-        N(i.pvDiverge) ? 0 : 100]),
-      relative: avg([band(i.resist, -1, 2.5), band(i.rel20, -10, 45), ideal(i.beta60, 1.1, 1), band(i.corr60, -.3, .8),
-        band(i.sectorRed, 0, 5), band(i.sectorRet20, -5, 10), N(i.sectorBreadth), N(i.sectorRps), N(i.sectorUpRatio)]),
-      emotion: avg([N(i.emotionScore), N(i.upDays5), N(i.upDays20), band(i.streak, -2, 5), band(i.limitUp20, 0, 4),
-        100 - band(i.limitDown20, 0, 3), band(i.volRatio1, .8, 3), N(i.sectorUpRatio)]),
-      risk: avg([band(i.amountYi, .3, 20), band(i.nmc, 30, 3000), band(i.turnover, .5, 10), 100 - band(i.riskCount, 0, 3),
-        100 - band(i.maxDd60, 10, 55), 100 - band(i.atr14pct, 3, 12), 100 - band(i.limitDown20, 0, 3)])
-    };
-  }
-  function customScore(x) {
-    var gs = groupScores(x.i || {}), sum = 0, total = 0;
-    GROUPS.forEach(function (g) { var w = custom.weights[g.k] || 0; sum += gs[g.k] * w; total += w; });
-    return Math.round(Math.min(99, sum / (total || 1)));
-  }
-
+  // 唯一分数真源：market_scan.py 的 total_score，经 enrich_workbench.py 写入 market.js 的 sc。
+  // 所有模式、视角与自定义条件都只读这一个分数，前端不再按权重重算。
   function scoreStock(x, m) {
-    if (!passFilters(x, m.filters, !!m.custom)) return null;
-    return m.custom ? customScore(x) : legacyScore(x, m);
+    var ok = m.custom ? passFilters(x) : passParams(x, activeParams());
+    return ok ? x.sc : null;
   }
 
   function runScan() {
@@ -412,13 +380,18 @@
     totalResults = res.length;
     lastResults = res.slice(0, 60);
     renderResults();
-    var cond = m.custom ? (activeDefs.length + ' 项自定义条件') : ((m.ruleNotes || []).slice(0, 3).join(' / ') || '内置模式规则');
+    var v = activeView();
+    var notes = (v && v.ruleNotes) || m.ruleNotes || [];
+    var cond = m.custom ? (activeDefs.length + ' 项自定义条件') : (notes.slice(0, 3).join(' / ') || '模式底线规则');
+    if (v) cond = '视角「' + v.name + '」· ' + cond;
     if (m.custom && custom.theme) {
       cond += ' · ' + (custom.themeType || '题材') + '范围：' + custom.theme;
       if (!totalResults) cond += '（条件叠加后无命中，可放宽阈值或清除范围）';
     }
     $('#scanMeta').innerHTML = '扫描 ' + MARKET.length.toLocaleString() + ' 只 · 入选 ' + totalResults + ' 只 · ' + cond +
-      (m.source ? '<br>模式依据：' + m.source : '');
+      (m.source ? '<br>模式依据：' + m.source : '') +
+      '<br>综合分：彼岸模式总分（total_score，全站唯一口径）· 只决定观察优先级，不是买入信号' +
+      (window.WB_NODES ? '<br>节点状态：退出/落袋 · 可试错 · 持有观察 · 待确认（与「复盘习题」页同一套进出场规则）' : '');
   }
 
   function valueText(v, f) {
@@ -442,6 +415,8 @@
       return '<div class="sr-card" data-code="' + x.c + '"><span class="sr-rank">' + (i + 1) + '</span>' +
         '<div><div class="sr-name">' + x.n + ' <span style="color:var(--faint);font-size:11px;font-family:var(--num)">' + x.c.toUpperCase() + '</span></div>' +
         '<div class="sr-meta">RPS ' + x.r50 + '/' + x.r120 + '/' + x.r250 + '　·　' + (tags.slice(0, 3).join(' · ') || '自定义模式命中') + '</div>' +
+        (window.WB_NODES ? '<div class="sr-node"><span class="ns ns-' + window.WB_NODES.state(x).tone + '">' +
+          window.WB_NODES.state(x).label + '</span><span>' + window.WB_NODES.state(x).action + '</span></div>' : '') +
         (hits.length ? '<div class="match-line">命中：' + hits.join(' · ') + '</div>' : '') + '</div>' +
         '<button class="sr-star' + (w.indexOf(x.c) >= 0 ? ' on' : '') + '" data-smart-star="' + x.c + '" title="加入/取消自选">★</button>' +
         '<div class="sr-score">' + r.score + '<small>分</small></div></div>';
@@ -462,7 +437,7 @@
         line.textContent = '启用条件：' + activeDefs.slice(0, 14).map(function (f) {
           var s = custom.filters[f.k]; return f.n + '[' + valueText(s.lo, f) + ',' + valueText(s.hi, f) + f.unit + ']';
         }).join(' · ') + (activeDefs.length > 14 ? ' …' : '');
-      } else line.textContent = '当前为内置模式规则；切到「自定义模式」可启用 ' + INDICATORS.length + ' 项分类指标。';
+      } else line.textContent = '当前为彼岸模式规则；切到「自定义模式」可启用 ' + INDICATORS.length + ' 项分类指标。';
     }
   }
 
@@ -477,7 +452,6 @@
       Object.keys(preset).forEach(function (k) {
         custom.filters[k] = { on: true, lo: preset[k][0], hi: preset[k][1] };
       });
-      custom.weights = { trend: 10, momentum: 20, volume: 10, volatility: 5, pattern: 15, relative: 15, emotion: 20, risk: 5 };
       custom.touched = true;
       buildCustomRules();
     }
@@ -500,6 +474,7 @@
   if ($('#modeList')) {
     loadState();
     buildModeList();
+    buildViewList();
     buildCustomRules();
     bindPresets();
     $('#smartUniverse').textContent = MARKET.length.toLocaleString();
@@ -510,7 +485,7 @@
     var initCustom = currentMode === 'custom';
     $('.smart-layout').classList.toggle('custom-active', initCustom);
     $('#customBox').classList.toggle('show', initCustom);
-    $('#smartMode').textContent = '当前：' + getMode().name;
+    $('#smartMode').textContent = modeLabel();
     runScan();
   }
 
@@ -518,7 +493,8 @@
     run: runScan, modes: MODES, indicators: INDICATORS,
     applyTheme: applyTheme, applyTag: applyTag, clearTheme: clearTheme,
     selectMode: selectMode, get currentMode() { return currentMode; },
-    get custom() { return custom; },
-    scoreGroups: groupScores
+    get currentView() { return currentView; },
+    get views() { return getViews(); },
+    get custom() { return custom; }
   };
 })();

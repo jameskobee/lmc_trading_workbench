@@ -23,7 +23,7 @@
     var el = $('#modelIntro'), badge = $('#modelBadge');
     if (!p) {
       badge.textContent = '未选择';
-      el.innerHTML = '<div class="model-hint">从上方下拉框选择一种交易模式。选择交易者档案后，才会展示从该交易者公开发帖中学到的决策闭环、量化映射、原文依据与能力边界；中性量化模式展示通用指标口径。</div>';
+      el.innerHTML = '<div class="model-hint">从上方下拉框选择交易者档案。一个交易者对应一个选股模式：展示从公开发帖中学到的决策闭环、量化映射、原文依据与能力边界；模式内的观察视角只是同一套规则的筛选角度。</div>';
       $('#modelProfile').innerHTML = '';
       return;
     }
@@ -34,7 +34,10 @@
       '<p>' + esc(p.summary) + '</p>' +
       (modes.length ? '<div class="mi-modes">对应选股模式：' + modes.map(function (m) {
         return '<span class="chip">' + esc(m.name) + '</span>';
-      }).join('') + '</div>' : '');
+      }).join('') + '</div>' : '') +
+      (modes.length && modes[0].views ? '<div class="mi-modes">内含观察视角：' + modes[0].views.map(function (v) {
+        return '<span class="chip">' + esc(v.name) + '</span>';
+      }).join('') + '　（共用同一综合分）' + '</div>' : '');
   }
   function renderProfile(p) {
     var box = $('#modelProfile');
@@ -50,6 +53,14 @@
       (p.rules || []).map(function (r) {
         return '<div class="rule-row"><div class="rk">' + esc(r.k) + '</div><div class="rv">' + esc(r.v) + '</div><div class="rq">' + esc(r.q) + '</div></div>';
       }).join('') + '</div></div>';
+    var nodeRules = window.WB_NODES && window.WB_NODES.rules;
+    if (isTrader && nodeRules && nodeRules.length) {
+      html += '<div class="panel"><div class="panel-head"><h3>进出场节点</h3><span class="muted">分数只决定看谁，节点决定何时进出 · 日线可量化代理</span></div>' +
+        '<p style="font-size:12px;color:var(--dim);margin-bottom:12px">' + esc((MODES[0] || {}).scoreNote || '') + '</p><div class="rule-table">' +
+        nodeRules.map(function (r) {
+          return '<div class="rule-row"><div class="rk">' + esc(r.type + ' · ' + r.k) + '</div><div class="rv">' + esc(r.v) + '<br><span style="color:var(--amber)">→ ' + esc(r.a) + '</span></div><div class="rq">' + esc(r.q) + '</div></div>';
+        }).join('') + '</div></div>';
+    }
     if (isTrader && (p.quotes || []).length) {
       html += '<div class="panel"><div class="panel-head"><h3>原帖摘录</h3><span class="muted">学习语料中的代表性表述</span></div>' +
         (p.quotes || []).map(function (q) { return '<div class="quote-box">' + esc(q) + '</div>'; }).join('') + '</div>';

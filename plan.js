@@ -7,14 +7,11 @@
   var fx = function (v, d) { return n(v).toFixed(d == null ? 2 : d); };
   var pf = function (v) { return (v > 0 ? '+' : '') + fx(v, 2) + '%'; };
 
-  // 各模式的风控/目标倍数：以 ATR14% 为单位，越进攻止损越紧、目标越远。
+  // 风控/目标倍数：以 ATR14% 为单位。只有一个交易者模式（anbei）+ 自定义模式，
+  // 彼岸模式内部的观察视角只改筛选范围，不另设交易计划；历史视角 id 一律归一到 custom。
   var CFG = {
-    anbei:    { stop: 1.6, target: 3.2, style: '容量趋势', exit: '跌破 MA20、反抽不过前高、板块共振瓦解或走弱即减仓' },
-    strict:   { stop: 1.3, target: 3.6, style: '极强势', exit: 'RPS 回落、跌破 MA20 或放量滞涨时退出' },
-    breakout: { stop: 1.2, target: 4.0, style: '突破进攻', exit: '突破失败回到箱体、跌破突破位或量能衰竭时退出' },
-    steady:   { stop: 1.8, target: 2.6, style: '容量稳健', exit: '跌破 MA20/MA60、相对强度走弱时减仓' },
-    resist:   { stop: 1.0, target: 2.2, style: '抗跌防守', exit: '抗跌系数转负、补跌或大盘企稳后切换风格' },
-    custom:   { stop: 1.5, target: 3.0, style: '自定义', exit: '按自定义指标条件失效、跌破止损线或风险标记增加时退出' }
+    anbei:  { stop: 1.6, target: 3.2, style: '容量趋势', exit: '跌破 MA20、反抽不过前高、板块共振瓦解或走弱即减仓' },
+    custom: { stop: 1.5, target: 3.0, style: '自定义', exit: '按自定义指标条件失效、跌破止损线或风险标记增加时退出' }
   };
   var state = { code: '', mode: '', s: null, live: null, liveState: '未刷新' };
 
@@ -71,7 +68,7 @@
 
   function compute() {
     var s = state.s || {}, ix = indicators(state.code);
-    var mode = state.mode || 'custom', c = CFG[mode] || CFG.custom;
+    var mode = CFG[state.mode] ? state.mode : 'custom', c = CFG[mode];
     var live = state.live;
     var base = live && live.price ? live.price : n(s.price);
     if (!base) return null;

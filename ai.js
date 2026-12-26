@@ -77,7 +77,13 @@
     try {
       var mid = window.AnbeiSmart && window.AnbeiSmart.currentMode;
       var m = (window.WB_MODES || []).filter(function (x) { return x.id === mid; })[0];
-      if (m) bits.push('当前选股模式：' + m.name + '（' + (m.desc || '') + '）');
+      if (m) {
+        var vc = (window.AnbeiSmart && window.AnbeiSmart.currentView) || '';
+        var v = (m.views || []).filter(function (x) { return x.id === vc; })[0];
+        bits.push('当前选股模式：' + m.name + (v ? ' · 视角「' + v.name + '」' : '') + '（' + (m.desc || '') + '）');
+      }
+      bits.push('综合分口径：彼岸模式总分 total_score（全站唯一，前端不重算）；分数只决定观察优先级，不是买入信号');
+      if (window.WB_NODES) bits.push('进出场节点：由 WB_NODES 判定退出/落袋、可试错、持有观察、待确认；主观盘中节点需人工确认');
       var cyc = ((window.KPL_INSIGHTS || {}).cycle || {}).current || {};
       if (cyc.phase) bits.push('市场情绪阶段：' + cyc.phase + '，情绪分 ' + cyc.score);
       var pl = window.WorkbenchPlan && window.WorkbenchPlan.state;

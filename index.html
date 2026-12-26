@@ -80,14 +80,16 @@
       <button data-smart-tab="insights">独家标签</button>
       <button data-smart-tab="picker">精选股票池</button>
       <button data-smart-tab="model">模式规则</button>
+      <button data-smart-tab="case">复盘习题</button>
       <button data-smart-tab="watch">我的自选 <span id="watchTabN">0</span></button>
     </div>
 
     <div class="smart-panel on" id="smart-panel-scan">
       <div class="smart-layout">
         <div class="panel mode-panel">
-          <div class="panel-head"><h3>选股模式</h3><span class="muted">选择一种，或自定义</span></div>
+          <div class="panel-head"><h3>选股模式</h3><span class="muted">一个交易者模式 + 自定义条件</span></div>
           <div class="mode-list" id="modeList"></div>
+          <div class="view-strip" id="modeViews" hidden></div>
           <div class="custom-box" id="customBox">
             <div class="panel-head custom-panel-head"><div><h4>全指标自定义</h4><span class="muted" id="customIndicatorCount">—</span></div><span class="badge" id="customActiveCount">0 项启用</span></div>
             <div class="custom-toolbar">
@@ -99,12 +101,8 @@
               <button id="clearTheme" class="preset-btn" hidden>清除范围</button>
             </div>
             <div id="themeBadge" class="theme-badge" hidden></div>
-            <div class="custom-note">开关用于硬性筛选，最小值 / 最大值构成允许区间；下方分类权重只影响入选后的综合排序。情绪类为日线代理指标。</div>
+            <div class="custom-note">开关用于硬性筛选，最小值 / 最大值构成允许区间；综合分统一采用彼岸模式总分，自定义条件只决定入选范围。情绪类为日线代理指标。</div>
             <div id="customRules"></div>
-            <div class="weight-section">
-              <div class="panel-head"><h4>分类权重</h4><span class="muted">自动归一化</span></div>
-              <div id="customWeights"></div>
-            </div>
           </div>
           <button id="runScan" class="btn-primary run-btn">运行选股 <svg width="16" height="16" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M3 10h14m-6-6 6 6-6 6"/></svg></button>
           <div class="scan-meta" id="scanMeta"></div>
@@ -259,7 +257,7 @@
     <div class="smart-panel" id="smart-panel-model">
       <div class="section-intro"><div><h3>模式规则</h3><p>选择一种交易模式，查看它的学习来源、决策闭环与可执行条件</p></div><span class="badge" id="modelCount">--</span></div>
       <div class="panel model-picker-panel">
-        <div class="panel-head"><h3>选择交易模式</h3><span class="muted">交易者档案与中性量化口径分开管理</span></div>
+        <div class="panel-head"><h3>选择交易模式</h3><span class="muted">一位交易者 = 一个模式 + 若干视角</span></div>
         <div class="model-picker-row">
           <select id="modelSelect" aria-label="选择交易模式"><option value="">— 请选择交易模式 —</option></select>
           <span class="badge" id="modelBadge">未选择</span>
@@ -269,9 +267,13 @@
       </div>
       <div id="modelProfile"></div>
       <div class="panel mode-extension">
-        <div class="panel-head"><h3>如何新增一位交易者的模式</h3><span class="muted">配置驱动 · traders.js + modes.js</span></div>
+        <div class="panel-head"><h3>如何新增一位交易者的模式</h3><span class="muted">一位交易者 = 一个模式 + 若干视角 · 评分只有一个真源</span></div>
         <div class="config-flow" id="modelGuide"></div>
       </div>
+    </div>
+
+    <div class="smart-panel" id="smart-panel-case">
+      <div id="caseRoot"></div>
     </div>
 
     <div class="smart-panel" id="smart-panel-watch">
@@ -329,6 +331,8 @@
 <script src="market.js"></script>
 <script src="app.js"></script>
 <script src="modes.js"></script>
+<script src="nodes.js"></script>
+<script src="case-data.js"></script>
 <script src="smart.js"></script>
 <script src="pulse-data.js"></script>
 <script src="ths-snapshot.js"></script>
@@ -338,6 +342,7 @@
 <script src="traders.js"></script>
 <script src="models-view.js"></script>
 <script src="plan.js"></script>
+<script src="case-view.js"></script>
 <script defer src="https://cdn.jsdelivr.net/npm/@tencent-ai/workbuddy-cloud-sdk@dev/lib/index.global.js"></script>
 <script defer src="cloud-config.js"></script>
 <script defer src="ai.js"></script>
