@@ -21,7 +21,6 @@
   <nav id="nav" aria-label="主导航">
     <button data-k="home" class="on">首页</button>
     <button data-k="quant">策略研究</button>
-    <button data-k="simulation">交易模拟</button>
     <button data-k="tool" data-tool="cockpit">市场看板</button>
     <button data-k="tool" data-tool="tracker">国家队跟踪</button>
     <button data-k="tool" data-tool="jin10">金十增强</button>
@@ -46,7 +45,6 @@
       <button class="btn-primary" data-goto="tool" data-tool="cockpit">市场看板 ↗</button>
     </div>
     <div class="quotes"><span id="snap-date"></span><div id="heroIndexes"></div></div>
-    <button class="sim-start" data-goto="simulation"><strong>下一交易日 · 模拟计划</strong><span id="simBrief">查看开仓条件与回测</span><b>进入模拟 →</b></button>
     <div class="overview">
       <section class="panel">
         <div class="panel-head"><h3>涨跌分布</h3><span id="sample"></span></div>
@@ -82,6 +80,7 @@
       <button id="qDelete" class="link">删除</button>
       <button id="qSave" class="link">保存</button>
       <span id="qSaved" role="status"></span>
+      <button id="qLegacy" class="link" hidden>导出旧模拟记录</button>
       <button id="qRuns" class="btn-ghost sm">回测记录</button>
     </div>
     <section id="qAuthors" class="q-pane" aria-label="作者研究"></section>
@@ -144,61 +143,6 @@
       <div id="qOutput"></div>
     </section>
   </section>
-  <section class="view" id="view-simulation">
-    <div class="view-head"><div><h2>交易模拟 <small class="v6-mark">V6.0</small></h2><p>先看下一步，再用历史行情检验规则。仅模拟，不连接券商。</p></div><span id="simAsOf" class="badge">正在载入日线…</span></div>
-    <div id="simWorkspace" hidden>
-      <section class="panel" id="regime"></section>
-      <div class="sim-grid">
-        <section class="panel">
-          <div class="panel-head"><h3>下一交易日</h3><span class="muted" id="simMode"></span></div>
-          <div id="simPlan"></div>
-          <div class="sim-feed"><div id="simLive" role="status"></div><button id="simRefresh" class="link">刷新报价</button></div>
-          <div class="watch-controls"><button class="link" id="notifyToggle">开启桌面提醒</button><button class="link" id="exportOrder">导出本机监测计划</button></div>
-          <p id="notifyStatus" class="sim-note"></p>
-          <details class="sim-help"><summary>提醒记录与运行条件</summary>
-            <p>浏览器提醒需保持此站点打开，后台计时可能被系统暂停。关闭浏览器前可导出计划，用项目 scripts/watch.cjs 独立监测到当日收盘。提醒只标记模拟触发，不发送订单。</p>
-            <div id="alertHistory"></div>
-          </details>
-          <details class="sim-help"><summary>什么时候进场、退出？</summary><div id="simRules"></div></details>
-        </section>
-        <section class="panel">
-          <div class="panel-head"><h3>模拟账户</h3><span class="muted">本机保存 · 人民币</span></div>
-          <div id="simAccount"></div>
-          <div class="sim-actions"><button class="btn-primary" id="simBegin">开始模拟</button><button class="link" id="simReset" hidden>重置账户</button></div>
-          <p class="sim-note">从最新收盘起算，盘中启动也会回放当日已发生的触发。每天更新日线后按相同规则记账，打开页面可补算。此页可见或已启用桌面提醒时，每 30 秒尝试核验报价。</p>
-          <details class="sim-help"><summary>模拟账户流水</summary><div id="simLedger"></div></details>
-        </section>
-      </div>
-      <section class="panel sim-lab">
-        <div class="panel-head"><h3>策略回测</h3><span id="simRange" class="muted"></span></div>
-        <form id="simForm">
-          <label>交易模式<select name="mode"><option value="breakout">强势突破</option><option value="pullback">回踩转强</option></select></label>
-          <label>回测区间<select name="period"><option value="120">近 120 日</option><option value="60">近 60 日</option><option value="30">近 30 日</option></select></label>
-          <label>强度门槛<input name="strength" type="number" value="90" min="80" max="99" required></label>
-          <label>止损 %<input name="stop" type="number" min="1" max="30" value="5" step="0.5" required></label>
-          <label>止盈 %<input name="target" type="number" min="1" max="60" value="10" step="0.5" required></label>
-          <label>持有天数<input name="hold" type="number" min="1" max="30" value="5" required></label>
-          <label>仓位 %<input name="size" type="number" min="1" max="100" value="20" required></label>
-          <label>成本 / 万分之<input name="costs" type="number" min="0" max="100" value="10" required></label>
-          <label class="sim-check"><input type="checkbox" name="trend" checked>大盘过滤</label>
-          <label class="sim-check"><input type="checkbox" name="adaptive" checked>动态仓位</label>
-          <label class="sim-check"><input type="checkbox" name="leaders">只看主线</label>
-          <button class="btn-primary">运行回测</button><button type="reset" class="link">恢复默认</button>
-        </form>
-        <p id="simHint" class="sim-note"></p>
-        <div id="simReport"></div>
-        <div id="attribution"></div>
-        <details class="sim-help"><summary>回测假设与局限</summary>
-          <p>初始资金 10 万元，按 100 股整数倍模拟，单边成本默认万分之十，合并估计手续费和滑点。只持有一只，不加仓，当天买入最早下一个交易日卖，卖出当天不换股。收盘按市值计入未实现盈亏，期末不强制卖出。最大回撤按每日收盘资产较此前峰值的最大跌幅计算。</p>
-          <p>使用当前股票名单、名称和缓存日线重放，存在幸存者偏差和复权误差。日线不能还原盘中先后顺序，跳空按开盘价处理，同日触及两条退出线按止损计。缺行情或全天只有一个价格时不成交，缺收盘价时沿用上次估值。未精确模拟涨跌停排队、冲击和税费，结果可能偏乐观。</p>
-          <p>报价仅校验下一工作日及连续交易时段，遇节假日顺延、数据超过 90 秒或昨收不符时暂停预演，等待日线更新。区间切换均从空仓开始。策略采用两个周期的相对强度，独立于彼岸综合分。反复调参容易过度拟合，历史回测不能保证未来表现。</p>
-        </details>
-      </section>
-      <section class="panel" id="validation"></section>
-      <section class="panel" id="learning"></section>
-      <section class="panel" id="versions"></section>
-    </div>
-  </section>
   <!-- 所有选股相关功能集中在这一页 -->
   <section class="view" id="view-smart">
     <div class="view-head"><div><h2>智能选股</h2><p>扫描范围 <b id="smartUniverse">--</b> 只股票</p></div><span class="badge" id="smartMode">当前：南京路彼岸模式</span></div>
@@ -239,8 +183,7 @@
         </div>
         <div class="panel result-panel">
           <div class="panel-head"><h3>选股结果</h3><span class="muted" id="smartCount">—</span></div>
-          <button class="link sim-cross" data-goto="quant">自编交易策略 →</button>
-          <button class="link sim-cross" data-goto="simulation">不知道选哪只？查看模拟计划 →</button>
+          <button class="link sim-cross" data-goto="quant">策略研究与回测 →</button>
           <div id="scoreGuide"></div>
           <div class="result-bar"><span>共 <b id="smartResultN">0</b> 只入选</span><button class="link" id="addAllWatch">全部加入自选</button></div>
           <div class="result-rule" id="smartRuleLine"></div>
@@ -477,12 +420,6 @@
 <script src="traders.js"></script>
 <script src="models-view.js"></script>
 <script src="plan.js"></script>
-<script src="simulator.js"></script>
-<script src="sim-today.js"></script>
-<script src="research-data.js"></script>
-<script src="research.js"></script>
-<script src="strategy-lab.js"></script>
-<script src="simulation.js"></script>
 <script src="quant-catalog.js"></script>
 <script src="author-data.js"></script>
 <script src="quant-pools.js"></script>

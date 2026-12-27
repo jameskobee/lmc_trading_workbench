@@ -170,7 +170,7 @@ def handle_data(context, data):
     <p><code>context.portfolio</code> 提供 available_cash、total_value、positions。持仓可读 total_amount、avg_cost、price。用 <code>log("信号", code)</code> 输出日志，最多保存 500 行。</p></details>
     <details class="sim-help"><summary>成交规则、数据限制与 Python 运行环境</summary>
     <p>收盘目标以当日净值为准，下一交易日开盘按 100 股整手模拟，先卖后买，资金不足时按股票提交顺序缩减。同一标的最后一次委托有效。当日提交的目标比例合计不超过 100%，不支持做空。单边成本合并估算手续费和滑点。</p>
-    <p>缺行情或全天单一价格时委托失效。缺收盘价按前值估值。期末不强制清仓。历史来自当前股票名单和缓存日线，可能有幸存者偏差和复权误差，不含分红现金、真实排队和逐笔撮合。日内信号请使用交易模拟模块。回测不代表未来收益。</p>
+    <p>缺行情或全天单一价格时委托失效。缺收盘价按前值估值。期末不强制清仓。历史来自当前股票名单和缓存日线，可能有幸存者偏差和复权误差，不含分红现金、真实排队和逐笔撮合。回测只支持日线。回测不代表未来收益。</p>
     <p>仅运行自己信任的代码。浏览器使用 <a href="pyodide-0.27.7/NOTICE.txt" target="_blank" rel="noopener">Pyodide 0.27.7</a> 执行受限 Python，不开放 import、文件、网络和第三方包，不兼容全部聚宽 API。支持 Python 基本运算、循环、列表、字典和常用内置函数。</p></details>`;
   function table(headers,rows){
     return '<div class="sim-log"><table><thead><tr>'+headers.map(x=>'<th>'+x+'</th>').join('')+'</tr></thead><tbody>'+
@@ -336,6 +336,18 @@ def handle_data(context, data):
     }catch(e){stop(e.message);}
   }
   $('Tabs').onclick=e=>{if(e.target.dataset.pane)tab(e.target.dataset.pane);};
+  // 只读旧版数据，不启动模拟账户和提醒。
+  try{
+    const legacy=Object.keys(localStorage).filter(k=>k==='wb-simulation-v1'||k.startsWith('wb6-'));
+    $('Legacy').hidden=!legacy.length;
+    $('Legacy').onclick=()=>{
+      const archive=Object.fromEntries(legacy.map(k=>{
+        const raw=localStorage.getItem(k);
+        try{return [k,JSON.parse(raw)];}catch{return [k,raw];}
+      }));
+      download('旧模拟记录.json',JSON.stringify(archive,null,2));
+    };
+  }catch{}
   $('Runs').onclick=()=>{tab('history');document.querySelector('.q-results').scrollIntoView();};
   $('Config').onsubmit=e=>{e.preventDefault();run();};
   $('Batch').onclick=()=>run(true);

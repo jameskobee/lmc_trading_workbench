@@ -55,6 +55,7 @@
   }
   window.__wbGoto = function (k, smartTab) { goto(k, smartTab); };
   function goto(k, smartTab) {
+    if (k === 'simulation') k = 'quant';
     if (k === 'tools') k = 'smart';
     if (k === 'tool') { openTool(currentTool); return; }
     $$('#nav button').forEach(function (b) { b.classList.toggle('on', b.dataset.k === k && k !== 'tool'); });
