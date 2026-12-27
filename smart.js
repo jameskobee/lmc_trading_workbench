@@ -488,6 +488,7 @@
   }
 
   window.AnbeiSmart = {
+    get candidates() { return lastResults.map(r => r.x.c); },
     run: runScan, modes: MODES, indicators: INDICATORS,
     applyTheme: applyTheme, applyTag: applyTag, clearTheme: clearTheme,
     selectMode: selectMode, get currentMode() { return currentMode; },

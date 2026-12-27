@@ -426,5 +426,5 @@
     openTool(hash.split('/')[1]);
   } else if (['picker', 'model', 'case', 'watch', 'themes', 'sentiment', 'lhb', 'insights'].indexOf(hash) >= 0) {
     goto('smart', hash);
-  } else if (['home', 'smart', 'simulation'].indexOf(hash) >= 0) goto(hash);
+  } else if (['home', 'smart', 'simulation', 'quant'].indexOf(hash) >= 0) goto(hash);
 })();

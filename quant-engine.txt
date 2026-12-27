@@ -1,0 +1,183 @@
+"""工作台日频策略接口。每次运行使用独立环境，在收盘后调用策略。"""
+import ast
+import json
+import math
+import traceback
+from types import SimpleNamespace
+
+FIELDS = ('open', 'high', 'low', 'close', 'volume')
+SAFE = {k: __builtins__[k] if isinstance(__builtins__,dict) else getattr(__builtins__,k)
+        for k in 'abs all any bool dict enumerate float int len list max min range reversed round set sorted str sum tuple zip'.split()}
+
+
+def compile_strategy(source):
+    if len(source)>50000:
+        raise ValueError('策略上限为 5 万字符')
+    syntax=ast.parse(source, filename='strategy.py')
+    blocked=(ast.Import,ast.ImportFrom,ast.ClassDef,ast.AsyncFunctionDef,ast.With,ast.AsyncWith,
+             ast.Global,ast.Nonlocal,ast.Try,ast.TryStar,ast.Raise,ast.Yield,ast.YieldFrom,ast.Await)
+    for node in ast.walk(syntax):
+        if isinstance(node,blocked) or (isinstance(node,ast.Attribute) and
+            (node.attr.startswith('_') or node.attr in ('format','format_map','mro','gi_frame','gi_code','gi_yieldfrom','gi_running','send','throw','close_frame'))) or (
+            isinstance(node,ast.Name) and node.id.startswith('__')):
+            err=ValueError('本平台未开放该语法或属性')
+            err.lineno=node.lineno
+            raise err
+    return compile(syntax,'strategy.py','exec')
+
+
+def run(req):
+    dates, bars, bench = req['dates'],req['bars'],req['benchmarkSeries']
+    codes = list(bars)
+    initial = cash = float(req['cash'])
+    rate = float(req['cost'])/10000
+    if not codes or not 1000 <= cash <= 1e9 or not 0 <= rate <= .05:
+        raise ValueError('检查资金、交易成本和股票池')
+    ids = [i for i,d in enumerate(dates) if req['start'] <= d <= req['end']]
+    if len(ids)<2 or req['start']<dates[0] or req['end']>dates[-1]:
+        raise ValueError('请选择数据范围内至少两个交易日')
+    if not any(any(bars[c][i] for i in ids) for c in codes):
+        raise ValueError('股票池在所选区间没有行情')
+    if req.get('benchmark')=='cash':
+        bench=[1]*len(dates)
+    elif req.get('benchmark')=='first':
+        series=bars[codes[0]]
+        if not series[ids[0]]:
+            raise ValueError('首只股票在起始交易日没有价格，无法作为基准')
+        bench=[]
+        for row in series:
+            bench.append(row[3] if row else (bench[-1] if bench else None))
+    curve, fills, logs, positions, marks, scheduled, pending = [], [], [], {}, {}, [], {}
+    context=SimpleNamespace(universe=codes.copy(), portfolio=None)
+    g=SimpleNamespace()
+    current=ids[0]-1
+    phase='init'
+    skipped_logs=0
+
+    def log(*args):
+        nonlocal skipped_logs
+        if len(logs)<500:
+            logs.append([dates[current] if phase!='init' else '初始化',' '.join(map(str,args))[:300]])
+        else:
+            skipped_logs+=1
+
+    def history(code,count,field='close'):
+        if code not in bars or field not in FIELDS:
+            raise ValueError(f'未知标的或字段 {code} / {field}')
+        if type(count)!=int or not 1<=count<=1000:
+            raise ValueError('history 的周期数应在 1 到 1000 之间')
+        col=FIELDS.index(field)
+        out=[]
+        for i in range(current,-1,-1):
+            b=bars[code][i]
+            if b:
+                out.append(b[col] if col==4 else b[col]/100)
+                if len(out)==count: break
+        return out[::-1]
+
+    def run_daily(callback,time='close'):
+        if phase!='init' or time!='close' or not callable(callback):
+            raise ValueError('仅可在 initialize 中注册收盘回调')
+        scheduled.append(callback)
+
+    def order_target_percent(code,weight):
+        if phase!='signal' or code not in bars:
+            raise ValueError('只能在收盘回调中对股票池内的标的下单')
+        if not isinstance(weight,(float,int)) or not 0<=weight<=1:
+            raise ValueError('目标比例须为 0 到 1 的小数')
+        pending[code]=float(weight)
+
+    def order_target_value(code,amount):
+        if not equity: raise ValueError('没有可用资产')
+        order_target_percent(code,amount/equity)
+
+    def portfolio():
+        return SimpleNamespace(available_cash=cash,total_value=round(cash+sum(p['qty']*marks[c] for c,p in positions.items()),2),
+            positions={c:SimpleNamespace(total_amount=p['qty'],avg_cost=p['cost']/p['qty'],price=marks[c]) for c,p in positions.items()})
+
+    def rebalance(index):
+        nonlocal cash
+        # 以昨日收盘净值设定目标金额，按今日开盘价折算整手。先减仓后加仓。
+        changes=[]
+        for code,weight in pending.items():
+            b=bars[code][index]
+            if not b or b[1]==b[2]:
+                log(code,'停牌、缺行情或单一价格，委托失效')
+                continue
+            price=b[0]/100
+            before=positions.get(code,{}).get('qty',0)
+            target=100*math.floor(equity*weight/(price*100))
+            if weight and not target:
+                log(code,'目标金额不足一手')
+            if target!=before:
+                changes.append((code,price,target-before))
+        for code,price,delta in sorted(changes,key=lambda x:x[2]>0):
+            p=positions.get(code,dict(qty=0,cost=0))
+            if delta>0:
+                affordable=100*math.floor(cash/(price*100*(1+rate)))
+                if affordable<delta: log(code,'可用现金不足，按可买整手缩减')
+                delta=min(affordable,delta)
+                if delta<=0: continue
+            gross=round(price*delta,2)
+            fee=round(abs(gross)*rate,2)
+            cash=round(cash-gross-fee,2)
+            pnl=None
+            if delta<0:
+                basis=p['cost']*(-delta)/p['qty']
+                pnl=round(-gross-fee-basis,2)
+                p['cost']-=basis
+            else:
+                p['cost']+=gross+fee
+            p['qty']+=delta
+            if not p['qty']: positions.pop(code,None)
+            else: positions[code]=p
+            fills.append([dates[index-1],dates[index],code,delta,price,fee,pnl])
+        pending.clear()
+
+    env={'__builtins__':SAFE.copy(),'history':history,'order_target_percent':order_target_percent,
+         'order_target_value':order_target_value,'run_daily':run_daily,'g':g,'log':log,'print':log}
+    equity=peak=initial
+    drawdown=0
+    context.portfolio=portfolio()
+    context.current_dt=dates[ids[0]]
+    exec(compile_strategy(req['source']),env)
+    if not callable(env.get('initialize')):
+        raise ValueError('请定义 initialize(context)')
+    env['initialize'](context)
+    callback=env.get('handle_data')
+    if not scheduled and not callable(callback):
+        raise ValueError('请定义 handle_data(context, data) 或注册 run_daily')
+    for step,index in enumerate(ids):
+        current=index
+        phase='open'
+        rebalance(index)
+        data={}
+        for c in codes:
+            row=bars[c][index]
+            if row:
+                marks[c]=row[3]/100
+                data[c]=SimpleNamespace(open=row[0]/100,high=row[1]/100,low=row[2]/100,close=marks[c],volume=row[4])
+        context.portfolio=portfolio()
+        context.current_dt=dates[index]
+        context.day=step
+        equity=context.portfolio.total_value
+        peak=max(peak,equity)
+        drawdown=max(drawdown,1-equity/peak)
+        curve.append([dates[index],equity,bench[index]/bench[ids[0]]-1,cash,len(positions)])
+        phase='signal'
+        for fn in scheduled: fn(context)
+        if callback: callback(context,data)
+        if sum(pending.values())>1.00000001: raise ValueError(f'{dates[index]} 提交的目标比例合计超过 100%')
+    if pending: log('最后一日委托没有下一开盘价，未成交')
+    return dict(curve=curve,trades=fills,logs=logs,omitted=skipped_logs,drawdown=drawdown,
+        holdings=[[c,p['qty'],round(p['cost']/p['qty'],3),marks[c],round(p['qty']*marks[c]-p['cost'],2)]
+                  for c,p in positions.items()])
+
+
+def simulate(payload):
+    try:
+        return json.dumps(run(json.loads(payload)),ensure_ascii=False,allow_nan=False)
+    except Exception as exc:
+        lines=[frame.lineno for frame in traceback.extract_tb(exc.__traceback__) if frame.filename=='strategy.py']
+        line=getattr(exc,'lineno',None) or (lines[-1] if lines else None)
+        return json.dumps(dict(error=f'{type(exc).__name__} · {str(exc)[:500]}',line=line),ensure_ascii=False)

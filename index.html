@@ -9,6 +9,7 @@
 <link rel="stylesheet" href="styles.css">
 <link rel="stylesheet" href="score-view.css">
 <link rel="stylesheet" href="simulation.css">
+<link rel="stylesheet" href="quant.css">
 </head>
 <body>
 
@@ -19,6 +20,7 @@
   </button>
   <nav id="nav" aria-label="主导航">
     <button data-k="home" class="on">首页</button>
+    <button data-k="quant">策略研究</button>
     <button data-k="simulation">交易模拟</button>
     <button data-k="tool" data-tool="cockpit">市场看板</button>
     <button data-k="tool" data-tool="tracker">国家队跟踪</button>
@@ -71,6 +73,60 @@
     </div>
   </section>
 
+  <section class="view" id="view-quant">
+    <div class="q-heading">
+      <h2>策略研究</h2>
+      <select id="qLibrary" aria-label="我的策略"></select>
+      <button id="qNew" class="btn-ghost sm">＋ 新建策略</button>
+      <button id="qCopy" class="link">复制</button>
+      <button id="qDelete" class="link">删除</button>
+      <button id="qSave" class="link">保存</button>
+      <span id="qSaved" role="status"></span>
+      <button id="qRuns" class="btn-ghost sm">回测记录</button>
+    </div>
+    <div id="qTemplates" hidden>
+      <div class="panel-head"><h3>从模板开始</h3><button id="qDismiss" class="link">关闭</button></div>
+      <div id="qChoices"></div>
+    </div>
+    <div class="q-columns">
+      <section class="q-pane">
+        <div class="q-tool"><input id="qName" maxlength="45" aria-label="策略名称"><span>Python 3</span>
+          <button class="link" id="qImport">导入 .py</button>
+          <input type="file" accept=".py,.txt" id="qFile" hidden>
+          <button class="link" id="qExport">导出</button></div>
+        <div class="q-editor">
+          <pre id="qLines" aria-hidden="true"></pre>
+          <div class="q-source"><pre id="qHighlight" aria-hidden="true"></pre><textarea id="qCode" aria-label="Python 策略代码" wrap="off" spellcheck="false" autocapitalize="off" autocomplete="off"></textarea></div>
+        </div>
+        <div class="q-foot"><span id="qCursor">行 1 · 列 1</span><span>Ctrl + Enter 运行　Ctrl + S 保存</span></div>
+      </section>
+      <aside class="q-pane q-config">
+        <div class="q-tool"><h3>回测设置</h3><span>日频 · 下一开盘成交</span></div>
+        <form id="qConfig">
+          <div class="q-pair"><label>开始日期<input id="qStart" type="date" required></label><label>结束日期<input id="qEnd" type="date" required></label></div>
+          <div id="qPeriods"><button type="button" data-period="30">近 30 日</button><button type="button" data-period="120">近 120 日</button><button type="button" data-period="0">全部历史</button></div>
+          <div id="qRange"></div>
+          <div class="q-pair"><label>初始资金（元）<input type="number" id="qCash" min="1000" max="1000000000" step="1" required></label><label>单边成本（万分之）<input type="number" id="qCost" min="0" max="500" step="0.1" required></label></div>
+          <label>比较基准<select id="qBenchmark"><option value="index">上证指数</option><option value="cash">现金（零收益）</option><option value="first">股票池首只 · 买入持有</option></select></label>
+          <label>股票池 <span id="qCount"></span><textarea id="qPool" rows="2" spellcheck="false" required placeholder="输入代码或完整股票名，逗号分隔"></textarea></label>
+          <div class="q-pool-actions"><button type="button" id="qWatch" class="link">导入自选</button><button type="button" id="qPicks" class="link">导入当前选股结果</button></div>
+          <p id="qPoolNote"></p>
+          <div class="q-execute"><button id="qRun" class="btn-primary">▷　运行回测</button><button id="qBatch" class="btn-ghost sm" type="button" title="将所选交易日分为三段，每段独立运行">分三段对比</button></div>
+          <button id="qStop" class="btn-ghost sm" type="button" hidden>停止运行</button>
+        </form>
+      </aside>
+    </div>
+    <div id="qStatus" role="status"></div>
+    <section class="q-pane q-results">
+      <div class="q-tool" id="qTabs">
+        <button data-pane="outcome">回测概览</button><button data-pane="trades">成交明细</button>
+        <button data-pane="positions">期末持仓</button><button data-pane="days">每日资产</button>
+        <button data-pane="logs">运行日志</button><button data-pane="history">回测记录</button>
+        <button data-pane="guide">编写指南</button>
+      </div>
+      <div id="qOutput"></div>
+    </section>
+  </section>
   <section class="view" id="view-simulation">
     <div class="view-head"><div><h2>交易模拟 <small class="v6-mark">V6.0</small></h2><p>先看下一步，再用历史行情检验规则。仅模拟，不连接券商。</p></div><span id="simAsOf" class="badge">正在载入日线…</span></div>
     <div id="simWorkspace" hidden>
@@ -166,6 +222,7 @@
         </div>
         <div class="panel result-panel">
           <div class="panel-head"><h3>选股结果</h3><span class="muted" id="smartCount">—</span></div>
+          <button class="link sim-cross" data-goto="quant">自编交易策略 →</button>
           <button class="link sim-cross" data-goto="simulation">不知道选哪只？查看模拟计划 →</button>
           <div id="scoreGuide"></div>
           <div class="result-bar"><span>共 <b id="smartResultN">0</b> 只入选</span><button class="link" id="addAllWatch">全部加入自选</button></div>
@@ -409,6 +466,8 @@
 <script src="research.js"></script>
 <script src="strategy-lab.js"></script>
 <script src="simulation.js"></script>
+<script src="quant-catalog.js"></script>
+<script src="quant.js"></script>
 <script src="case-view.js"></script>
 <script defer src="https://cdn.jsdelivr.net/npm/@tencent-ai/workbuddy-cloud-sdk@dev/lib/index.global.js"></script>
 <script defer src="cloud-config.js"></script>

@@ -1,0 +1,5 @@
+Pyodide 0.27.7 unmodified runtime files from npm pyodide@0.27.7
+Source and build instructions: https://github.com/pyodide/pyodide/tree/0.27.7
+Licensed under the Mozilla Public License 2.0, see PYODIDE-LICENSE.txt.
+CPython 3.12.7: https://github.com/python/cpython/tree/v3.12.7
+See CPYTHON-LICENSE.txt.

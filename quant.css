@@ -1,0 +1,107 @@
+#view-quant{--q-font:13px/22px Consolas,"Microsoft YaHei",monospace;--q-bg:#15191f}
+:root[data-theme=light] #view-quant{--q-bg:#fbfcfe}
+.q-heading,.q-tool,.q-foot,.q-pool-actions,#qPeriods{display:flex;align-items:center;gap:14px}
+.q-heading{margin-bottom:16px;flex-wrap:wrap;gap:12px}
+.q-heading h2{font-size:23px;margin-right:8px}
+#view-quant .link{padding:4px 0;white-space:nowrap}
+#qRuns{margin-left:auto}
+.q-columns{display:grid;grid-template-columns:minmax(0,1fr) 374px;gap:16px}
+.q-pane,#qTemplates{min-width:0;border-radius:8px;border:1px solid var(--edge);background:var(--panel);overflow:hidden}
+.q-columns>.q-pane{display:flex;flex-direction:column}
+.q-tool{padding:0 17px;min-height:48px;border-bottom:1px solid var(--edge);font-size:12px;color:var(--dim)}
+.q-tool h3{color:var(--ink);font-size:15px;margin-right:auto}
+#view-quant input,#view-quant select,#qPool{font:14px var(--num);color:var(--ink);padding:7px;border:1px solid var(--edge);background:var(--bg);border-radius:5px;min-width:0}
+#view-quant #qName{flex:1;font-size:15px;font-weight:600;padding:5px 0;border-color:transparent;background:transparent}
+#qLibrary{width:185px}
+#qName:focus{outline:1px solid var(--blue)}
+.q-editor{display:flex;position:relative;min-height:380px;flex:1;overflow:hidden;background:var(--q-bg)}
+.q-editor pre,#qCode{margin:0;border:0;font:var(--q-font);tab-size:4;white-space:pre;letter-spacing:0;font-variant-ligatures:none;font-variant-numeric:normal}
+.q-source{flex:1;position:relative;min-width:0;overflow:hidden}
+#qLines{width:45px;border-right:1px solid var(--edge2);text-align:right;color:var(--faint);padding:15px 11px 15px 0;user-select:none;position:absolute;inset:0 auto auto 0}
+.q-source{margin-left:45px}
+#qHighlight,#qCode{padding:15px 16px;position:absolute;top:0;left:0}
+#qCode{width:100%;height:100%;resize:none;color:transparent;background:transparent;caret-color:var(--ink);outline:0;overflow:auto}
+#qCode::selection{background:rgba(86,142,231,.32)}
+#qHighlight{pointer-events:none}
+#qHighlight .q-comment{color:#85ac98}
+#qHighlight .q-key{color:#ca9bf4}
+#qHighlight .q-api{color:var(--blue)}
+#qHighlight .q-lit{color:var(--amber)}
+:root[data-theme=light] #qHighlight .q-comment{color:#417359}
+:root[data-theme=light] #qHighlight .q-key{color:#8a43ae}
+.q-foot{justify-content:space-between;border-top:1px solid var(--edge2);padding:7px 14px}
+.q-foot,#qSaved,#qRange,#qPoolNote,.q-help,#qStatus,#qCount{color:var(--dim);font-size:12px}
+#qConfig{display:grid;gap:10px;padding:14px 16px;flex:1}
+.q-pair{display:grid;grid-template-columns:1fr 1fr;gap:12px;min-width:0}
+#qConfig label{color:var(--dim);font-size:12px;min-width:0}
+#qConfig input,#qConfig select,#qPool{display:block;margin-top:5px;width:100%;max-width:100%;box-sizing:border-box}
+#qPool{resize:vertical;line-height:1.45}
+#qConfig button[type=button]:not(.link){border:1px solid var(--edge);color:var(--dim);padding:4px 8px;border-radius:4px;font-size:12px}
+#qPeriods{gap:7px}
+#qPeriods button:hover{background:var(--panel2)}
+#qCount{float:right}
+#qRun{justify-content:center;padding:10px}
+#view-quant [hidden]{display:none}
+#qStatus{padding:10px 2px;white-space:pre-wrap;overflow-wrap:anywhere}
+#qStatus.bad{color:var(--up)}
+#qTabs{overflow-x:auto;gap:22px;scrollbar-width:thin}
+#qTabs button{color:var(--dim);font-size:14px;padding:13px 1px 11px;white-space:nowrap;border-bottom:2px solid transparent}
+#qTabs button.on{border-color:var(--blue);color:var(--ink);font-weight:600}
+#qOutput,#qTemplates{padding:18px}
+#qOutput .sim-metrics{margin:12px 0;border-top:none;padding-top:0}
+#qOutput .sim-log{max-height:440px}
+#qOutput p{line-height:1.75;font-size:13px;margin:6px 0}
+#qOutput h3{font-size:16px;margin-bottom:8px}
+#qOutput code{color:var(--blue);font-family:Consolas,monospace}
+#qTemplates{margin-bottom:14px}
+#qChoices,.q-guide{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+#qChoices button,.q-guide>div{border:1px solid var(--edge);border-radius:6px;padding:13px;background:var(--panel2);text-align:left}
+#qChoices button:hover{border-color:var(--blue)}
+#qChoices small{display:block;color:var(--dim);margin-top:6px}
+.q-results{scroll-margin-top:calc(var(--head) + 10px)}
+.q-results .sim-plot{height:215px;cursor:crosshair}
+.q-results .sim-plot svg{height:215px}
+.q-results .sim-plot span{top:0;transform:none}
+.q-results .sim-plot span:nth-child(2){top:auto;bottom:0}
+#qHover{color:var(--dim);font-size:13px;min-height:24px}
+.q-row{display:flex;gap:12px;align-items:center;flex-wrap:wrap}
+.q-row strong{margin-right:auto}
+#qOutput td button{margin-right:10px}
+@media(max-width:940px){.q-columns{grid-template-columns:minmax(0,1fr) 330px;gap:10px}.q-tool{gap:8px;padding:0 10px}#qConfig{padding:12px}}
+@media(max-width:800px){
+ .q-columns,#qChoices,.q-guide{grid-template-columns:100%}
+ .q-editor{min-height:365px}
+ .q-heading{gap:9px}
+ #qLibrary{flex:1;max-width:200px}
+ .q-tool>span,.q-foot span+span{display:none}
+ #qOutput{padding:12px}
+ #qTabs{gap:18px}
+ .q-pair{grid-template-columns:repeat(2,minmax(0,1fr))}
+ #qConfig{grid-template-columns:minmax(0,1fr)}
+ #view-quant{--q-font:12px/21px Consolas,"Microsoft YaHei",monospace}
+ #qLines{width:33px;padding-right:6px}
+ .q-source{margin-left:33px}
+ #qCode,#qHighlight{padding-left:9px}
+}
+
+.q-execute{display:flex;gap:8px}
+#qRun{flex:1}
+#view-quant #qBatch{font-size:13px;background:var(--panel2);padding:8px 12px}
+#qOutput .q-compare{border-bottom:1px solid var(--edge);padding-bottom:14px;margin-bottom:14px}
+.q-compare small{color:var(--dim)}
+#view-quant .q-heading button:disabled{opacity:.55;cursor:default}
+#view-quant .q-editor{font-family:monospace}
+@media(max-width:700px){
+  .q-heading h2{font-size:20px}
+  #view-quant #qLibrary{flex:1 0 135px;min-width:130px}
+  #view-quant #qNew{padding:7px 9px}
+  #qSaved{max-width:76px}
+  #qRuns{padding:6px 8px}
+  #view-quant .q-heading{gap:8px}
+  #qOutput code{overflow-wrap:anywhere}
+}
+
+@media(max-width:600px){
+  #view-quant #qLibrary{flex-basis:calc(100% - 200px);max-width:none}
+  .q-heading #qRuns{margin-left:auto}
+}
