@@ -11,6 +11,26 @@ svg{width:100%;height:210px;margin-top:16px}p{background:#eef6ff;padding:12px;bo
 </style>
 <section><header><div><small>腾龙专股　/　沪市主板 · 603158</small><h1>腾龙股份</h1></div><button id="refresh">刷新报价</button></header>
 <div id="quote"></div><small id="stamp">正在请求腾讯行情…</small></section>
+<section id="intraday">
+<header><h2>盘中观察</h2><div id="cycles"><button data-n="0">分时</button> <button data-n="1">1分</button> <button data-n="5" class="active">5分</button> <button data-n="15">15分</button></div></header>
+<small id="origin"></small><div id="plot"></div><div id="readout"></div><p id="alert"></p>
+<details><summary>模拟观察条件</summary>用已完成的 5 分钟 K 线。前一根触及此前六根的区间低点或高点，偏离当时均价超过 0.5%，本根反向突破前一根高低点、成交量不低于前六根均量且 MACD 柱同向改善，标为正 T 或反 T 观察。放量跌破区间且低于均价优先预警。14:45 起不新增做 T 观察。参数未经样本外验证。</details>
+</section>
+<section><h2>尾盘复盘 · 最后 30 分钟</h2><div id="tails"></div><small>东方财富 · 量占比为 14:30 后成交量占全天比例。均价为当日成交均价。</small>
+<p>2026-12-25　14:55 至 14:57 从 8.12 回升至 8.21，收盘价与 14:57 相同。反弹发生在收盘集合竞价前，收盘仍低于全天均价。不能仅凭尾盘反弹判断次日高开。</p></section>
+<section><h2>做 T 模拟 · 2026-11-27 至 12-25</h2><div id="sim"></div>
+<details><summary>查看逐笔结果和假设</summary><div id="fills"></div>新浪 5 分钟行情。假定有可卖底仓及现金，每天最多一轮 1,000 股，信号后下一根开盘执行。回到均价、逆向变动达 0.08 元或到 14:50 后，下一根开盘平衡数量。假设双边佣金合计 10 元、卖出税费 0.05%、每边滑点 0.01 元/股。未模拟无法成交，回撤按已完成轮次计算。收益只计差价，不含底仓波动。</details></section>
+<section><h2>已完成的做 T 记录</h2><small>仅保存在当前浏览器，清理站点数据会丢失。只登记已配平的交易，不发送到群。</small>
+<form id="ledger"><input type="date" required name="day"><select name="kind"><option>正T</option><option>反T</option></select>
+<input name="qty" type="number" min="1" required placeholder="股数"><input name="buy" type="number" step=".001" min=".001" required placeholder="买入价"><input name="sell" type="number" min=".001" step=".001" required placeholder="卖出价"><input name="fee" type="number" min="0" step=".01" required placeholder="总费用"><button class="active">记录</button></form><div id="book"></div></section>
+<style>
+#intraday svg{display:block;height:185px}#intraday svg.vol{height:55px;margin:0}
+#intraday button{padding:7px 10px}#ledger{display:flex;gap:6px;flex-wrap:wrap;margin:14px 0}
+#ledger input,#ledger select{border:1px solid #ccd8e7;border-radius:6px;padding:8px;width:110px}#ledger input[type=date]{width:148px}
+.scrollTL{overflow:auto} .scrollTL table{width:100%;white-space:nowrap;font-size:14px;border-collapse:collapse;text-align:right}
+.scrollTL td,.scrollTL th{padding:8px;border-bottom:1px solid #e6edf5}.scrollTL th{color:#60758d}.scrollTL td:first-child,.scrollTL th:first-child{text-align:left}
+summary{cursor:pointer;color:#215fa0}
+</style>
 <section><header><h2>日 K 线</h2><div id="period"><button>20日</button> <button class="active">60日</button> <button>120日</button></div></header>
 <div id="chart">正在读取工作台日线…</div><div id="levels"></div></section>
 <section><h2>跟踪笔记 · 如何验证持有理由</h2>
@@ -57,4 +77,5 @@ function refresh(){
 }
 el('refresh').onclick=refresh;refresh();
 historyData().catch(()=>el('chart').textContent='日线暂不可用，请联网后重新加载。');
-</script></html>
+</script><script src="../tenglong.js"></script><script src="../tenglong-data.js"></script><script src="../tenglong-view.js"></script></html>
+
