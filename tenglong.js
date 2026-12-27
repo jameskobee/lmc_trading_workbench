@@ -51,11 +51,18 @@ const TL=(()=>{
   const stamp=Date.parse(rows.at(-1)?.date.replace(' ','T')+':00+08:00');
   return complete(rows)&&now>=stamp&&now-stamp<180000;
  }
+ function four(rows){
+  const a=rows.slice(-16),b=a.at(-1);
+  if(a.length!==16||a.some((x,i)=>x.t!==(i===15?'15:00':'14:'+String(45+i))))return null;
+  const vol=n=>a.slice(-n).reduce((s,x)=>s+x.v,0);
+  if(!vol(15))return null;
+  return [b.date.slice(5,10),a[0].c,a[11].c,b.c,(b.c-a[11].c).toFixed(2),vol(4),(100*vol(4)/vol(15)).toFixed(1)+'%'];
+ }
  function tail(rows){
   const at=t=>rows.find(x=>x.t===t)?.c,b=rows.at(-1);
   if(b.t!=='15:00'||!at('14:30')||!at('14:55'))return null;
   return [b.date.slice(5,10),at('14:30'),at('14:55'),b.c,((b.c/at('14:30')-1)*100).toFixed(2)+'%',(100*rows.slice(-30).reduce((s,x)=>s+x.v,0)/rows.reduce((s,x)=>s+x.v,0)).toFixed(1)+'%',b.avg];
  }
- return {url,parse,group,indicators,signal,complete,live,tail};
+ return {url,parse,group,indicators,signal,complete,live,four,tail};
 })();
 if(typeof module!=='undefined')module.exports=TL;

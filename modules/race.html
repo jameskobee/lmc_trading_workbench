@@ -18,6 +18,23 @@ svg{width:100%;height:210px;margin-top:16px}p{background:#eef6ff;padding:12px;bo
 </section>
 <section><h2>尾盘复盘 · 最后 30 分钟</h2><div id="tails"></div><small>东方财富 · 量占比为 14:30 后成交量占全天比例。均价为当日成交均价。</small>
 <p>2026-12-25　14:55 至 14:57 从 8.12 回升至 8.21，收盘价与 14:57 相同。反弹发生在收盘集合竞价前，收盘仍低于全天均价。不能仅凭尾盘反弹判断次日高开。</p></section>
+<section><h2>尾盘研究 · 拉升能否延续到次日？</h2>
+<small>固定样本　2026-12-15 至 12-25　·　12 月 14 日涨停后的九个交易日</small>
+<div class="grid"><div><small>最后 15 分钟收涨</small><b>9 / 9 天</b></div><div><small>平均回升</small><b>0.067 元</b></div><div><small>次日低开</small><b>6 / 8 次</b></div><div><small>九日累计涨跌</small><b>−10.47%</b></div></div>
+<p>九天里，收盘价每天都高于 14:45 的价格，但从涨停日收盘的 9.17 元跌到了 8.21 元。可核对的八次次日开盘中，只有两次高开，幅度均为 0.01 元。尾盘回升没有扭转日线下跌。</p>
+<div class="scrollTL"><table><tr><th>三日分组</th><th>早盘量（万股）</th><th>尾盘量（万股）</th><th>尾 / 早</th></tr>
+<tr><td>12/15–17</td><td>2374.96</td><td>1078.09</td><td>45.39%</td></tr>
+<tr><td>12/18、21、22</td><td>993.89</td><td>622.53</td><td>62.64%</td></tr>
+<tr><td>12/23–25</td><td>759.53</td><td>732.10</td><td>96.39%</td></tr></table></div>
+<small>新浪 5 分钟 K 线 · 早盘取开盘后六根，尾盘取收盘前六根，按三日总量相除。末组较中组早盘减少 23.58%，尾盘增加 17.60%。尾盘量仍低于首组。</small>
+<h3>最后四分钟有多集中？</h3>
+<div id="lastFour"></div>
+<small>东方财富分钟数据。最后四分钟取 14:57 至 15:00 四条记录，涨跌对照 14:56，成交量占比以最后 15 分钟为分母。末段含集合竞价，不能从成交量推断净买入。</small>
+<details><summary>原文观点、反例与尚未核实的部分</summary>
+<p>作者提出四种可能解释：低位吸筹、日内回补、白天卖出后维护收盘价，以及卖压减弱。它们都可能产生相似走势。需要结合下一交易日开盘、全天均价和后续低点判断持续性。</p>
+12 月 21–25 日可核对的最后四分钟为四涨一平。缺少更早的分钟数据及对照股同口径记录，无法独立确认完整九日、涨停前后及竞价前的成交量增幅。作者提到的 7.91 至 7.50 元为下行情景，未作为自动交易条件。<br>
+<small>依据用户提供的文章节选及公开行情独立复核。未改变选股评分、交易信号或回测。</small></details>
+</section>
 <section><h2>做 T 模拟 · 2026-11-27 至 12-25</h2><div id="sim"></div>
 <details><summary>查看逐笔结果和假设</summary><div id="fills"></div>新浪 5 分钟行情。假定有可卖底仓及现金，每天最多一轮 1,000 股，信号后下一根开盘执行。回到均价、逆向变动达 0.08 元或到 14:50 后，下一根开盘平衡数量。假设双边佣金合计 10 元、卖出税费 0.05%、每边滑点 0.01 元/股。未模拟无法成交，回撤按已完成轮次计算。收益只计差价，不含底仓波动。</details></section>
 <section><h2>已完成的做 T 记录</h2><small>仅保存在当前浏览器，清理站点数据会丢失。只登记已配平的交易，不发送到群。</small>
@@ -33,9 +50,6 @@ summary{cursor:pointer;color:#215fa0}
 </style>
 <section><header><h2>日 K 线</h2><div id="period"><button>20日</button> <button class="active">60日</button> <button>120日</button></div></header>
 <div id="chart">正在读取工作台日线…</div><div id="levels"></div></section>
-<section><h2>跟踪笔记 · 如何验证持有理由</h2>
-<p>2026 年 5 月 14 日的虎扑交流帖强调耐心和长期目标，也提到盘中走势对预期的影响。可见片段未明确指向腾龙股份，无法据此推断作者当前持仓或买卖点。</p>
-<b>复核时看什么？</b>把最初的买入理由与最新公告逐项核对。若股价跌破前期低点，先检查原有判断是否仍成立，避免只因等待回本而延长持有期限。<br><small>公开讨论摘要 · 不参与评分和交易信号</small></section>
 <footer>日线随工作台更新。报价可能延迟，交易前请核对券商行情。均线和高低点仅供观察。</footer>
 <script src="../quant-catalog.js"></script><script src="../candles.js"></script>
 <script>
@@ -55,7 +69,7 @@ async function historyData(){
  const last=bars.at(-1), week=bars.slice(-5);
  const averages=[5,10,20].map(n=>bars.slice(-n).reduce((s,x)=>s+x.c,0)/n);
  const below=averages.filter(v=>last.c<v).length;
- el('levels').innerHTML=grid([['5日均线',fmt(averages[0])],['10日均线',fmt(averages[1])],['20日均线',fmt(averages[2])],['近5日最低',fmt(Math.min(...week.map(x=>x.l)))],['近5日最高',fmt(Math.max(...week.map(x=>x.h)))]])+'<p>'+last.date+' 收盘 '+fmt(last.c)+' 元。'+(below===3?'收盘低于全部三条均线，短线偏弱。关注近期低点能否守住。':below===0?'收盘处于三条均线之上或与其持平，关注回踩时的承接。':'收盘位于均线之间，关注能否站稳短期均线。')+'</p>';
+ el('levels').innerHTML=grid([['5日均线',fmt(averages[0])],['10日均线',fmt(averages[1])],['20日均线',fmt(averages[2])],...[13,21].map(n=>[n+'日均线',bars.length>=n?(bars.slice(-n).reduce((s,x)=>s+x.c,0)/n).toFixed(3):'—']),['近5日最低',fmt(Math.min(...week.map(x=>x.l)))],['近5日最高',fmt(Math.max(...week.map(x=>x.h)))]])+'<p>'+last.date+' 收盘 '+fmt(last.c)+' 元。'+(below===3?'收盘低于5、10、20 日均线，短线偏弱。关注近期低点能否守住。':below===0?'收盘处于5、10、20 日均线之上或与其持平，关注回踩时的承接。':'收盘位于均线之间，关注能否站稳短期均线。')+'</p>';
 }
 el('period').onclick=e=>{
  if(e.target.tagName!=='BUTTON'||!bars.length)return;

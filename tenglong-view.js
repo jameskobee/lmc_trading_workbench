@@ -4,10 +4,11 @@
  const test=TLdata.test;
  $('sim').innerHTML=grid([['完整交易日',test.count],['模拟轮次',test.trades.length],['盈利比例',f(100*test.trades.filter(x=>x[5]>0).length/test.trades.length)+'%'],['净差价',test.net+' 元'],['最大回撤',test.dd+' 元']])+'<p>样本内净亏损，信号只用于模拟观察。</p>';
  $('fills').innerHTML=table(['日期','方向','信号','首笔','次笔','净额'],test.trades);
- let rows=TLdata.rows,tails=TLdata.tails,n=5,online=false;
+ let four=TLdata.four,rows=TLdata.rows,tails=TLdata.tails,n=5,online=false;
  function drawMinute(){
   const last=rows.at(-1),fresh=online&&TL.live(rows);
   $('origin').textContent='东方财富 · '+last.date+(fresh?' · 每分钟刷新':' · 历史或延时报价，实时信号停用');
+  $('lastFour').innerHTML=table(['日期','14:45','14:56','收盘','四分钟价差','四分钟量（手）','占比'],four);
   $('tails').innerHTML=table(['日期','14:30','14:55','收盘','涨跌','量占比','均价'],tails);
   const a=TL.indicators(TL.group(rows,n||1)),b=a.at(-1);
   const five=TL.indicators(TL.group(rows,5)),range=five.slice(-7,-1);
@@ -29,7 +30,7 @@
   try{
    const d=TL.parse(await (await fetch(TL.url,{signal:AbortSignal.timeout(9000),cache:'no-store'})).json());
    if(!TL.complete(d.at(-1))||d.at(-1).at(-1).date<rows.at(-1).date)throw Error();
-   rows=d.at(-1);tails=d.map(TL.tail).filter(Boolean);online=true;
+   rows=d.at(-1);four=d.map(TL.four).filter(Boolean);tails=d.map(TL.tail).filter(Boolean);online=true;
   }catch{online=false}
   drawMinute();
  }
