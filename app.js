@@ -88,7 +88,7 @@
     { id: 'chan', name: '缠论看盘', icon: '⌁', desc: '缠论结构化看盘与买卖点辅助' },
     { id: 'daily', name: '智能分析', icon: '✦', desc: '每日智能复盘与个股分析' },
     { id: 'pattern', name: '诊断个股', icon: '◎', desc: '输入个股代码做多维诊断' },
-    { id: 'race', name: '双龙戏珠', icon: '◆', desc: '强势股 / 龙头对比筛选' }
+    { id: 'race', name: '双龙戏珠', icon: '◆', desc: '腾龙股份 · 行情与走势' }
   ];
   var currentTool = 'cockpit';
   function openTool(id) {
