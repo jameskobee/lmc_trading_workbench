@@ -25,18 +25,23 @@ self.onmessage=async({data:{req,catalog}})=>{
     if(!runtime){progress('正在加载 Python 运行时…');runtime=loadEngine();}
     const py=await runtime;
     progress('正在准备日线…');
-    const bars=Object.fromEntries(req.pool.map(c=>[c,null]));
+    const wanted=new Set(req.pool);
     const ids=[...new Set(req.pool.map(c=>catalog.codes[c]))];
-    for(const id of ids){
-      const part=await shard(id,catalog.revisions[id]);
-      for(const c of req.pool)if(catalog.codes[c]===id)bars[c]=part[c];
-    }
+    const load=py.globals.get('load_part');
+    try{
+      load('');
+      for(let start=0;start<ids.length;start+=4){
+        progress('准备行情分片 '+(start+1)+' / '+ids.length);
+        const parts=await Promise.all(ids.slice(start,start+4).map(id=>shard(id,catalog.revisions[id])));
+        for(const part of parts) load(JSON.stringify(Object.fromEntries(Object.entries(part).filter(([c])=>wanted.has(c)))));
+      }
+    }finally{load.destroy();}
     progress('正在执行策略…');
     const simulate=py.globals.get('simulate');
     try{
       const results=[];
       for(const range of req.ranges){
-        const payload=JSON.stringify({...req,...range,bars,dates:catalog.dates,benchmarkSeries:catalog.benchmark});
+        const payload=JSON.stringify({...req,...range,dates:catalog.dates,benchmarkSeries:catalog.benchmark});
         const value=JSON.parse(simulate(payload));
         if(value.error){postMessage(value);return;}
         results.push(value);

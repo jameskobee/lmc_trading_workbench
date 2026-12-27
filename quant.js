@@ -3,6 +3,7 @@
   const $=id=>document.getElementById('q'+id);
   const catalog=window.Q_CATALOG, dates=catalog.dates, end=dates.at(-1);
   const names=new Map(window.MARKET.map(x=>[x.c,x.n]));
+  
   const byName=new Map(window.MARKET.map(x=>[x.n,x.c]));
   const esc=s=>String(s).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;');
   const money=n=>n.toLocaleString('zh-CN',{minimumFractionDigits:2,maximumFractionDigits:2});
@@ -91,7 +92,7 @@ def handle_data(context, data):
   if(!library?.items?.length) library={items:[fresh(0)]};
   let current=library.items.find(x=>x.id===library.active)||library.items[0];
   let worker=null, timer, result=null, pending=null, pane='guide', historyKey=0, dirty=false;
-  const fields={Name:'name',Code:'source',Start:'start',End:'end',Cash:'cash',Cost:'cost',Benchmark:'benchmark',Pool:'universe'};
+  const fields={Name:'name',Code:'source',Start:'start',End:'end',Cash:'cash',Cost:'cost',Benchmark:'benchmark',Pool:'universe',Mode:'poolMode',Sector:'sector',Board:'board',Limit:'limit'};
   function message(text,bad=false){$('Status').textContent=text;$('Status').classList.toggle('bad',bad);}
   function sync(){
     for(const [id,k] of Object.entries(fields))current[k]=$(id).value;
@@ -106,7 +107,8 @@ def handle_data(context, data):
     current=item;
     $('Library').innerHTML=library.items.map(x=>'<option value="'+esc(x.id)+'">'+esc(x.name||'未命名')+'</option>').join('');
     $('Library').value=item.id;
-    for(const [id,k] of Object.entries(fields))$(id).value=item[k];
+    for(const [id,k] of Object.entries(fields))$(id).value=item[k]??({Mode:'custom',Sector:$('Sector').options[0].value,Board:'main',Limit:'30'})[id];
+    $('Members').value='';
     $('Code').scrollTop=0;$('Code').scrollLeft=0;
     $('Templates').hidden=true;result=null;dirty=false;
     highlight();info();save();tab('guide');
@@ -123,9 +125,12 @@ def handle_data(context, data):
   }
   function info(){
     const list=pool(), count=dates.filter(d=>d>=$('Start').value&&d<=$('End').value).length;
-    $('Range').textContent=dates[0]+' 至 '+end+' 可用 · 已选 '+count+' 个交易日';
-    $('Count').textContent=list.length+' / 60 只';
-    $('PoolNote').textContent=list.slice(0,4).map(c=>names.get(c)||'未知 '+c).join('、')+(list.length>4?' 等':'')+'。使用当前名单回测历史可能产生选择偏差。';
+    const minimum=QuantUniverse.minimum($('Mode').value);
+    $('Start').min=$('End').min=minimum;
+    $('Range').textContent=minimum+' 至 '+end+' 可用 · 已选 '+count+' 个交易日';
+    QuantUniverse.resolve(current,list,names);
+    $('Periods').children[1].disabled=minimum>dates.at(-120);
+    $('Periods').children[0].disabled=minimum>dates.at(-30);
   }
   function cursor(){
     const lines=$('Code').value.slice(0,$('Code').selectionStart).split('\n');
@@ -156,7 +161,7 @@ def handle_data(context, data):
   }
   const guide=`<h3>第一次使用</h3>
     <p>先保留示例，选择一段历史并点击「运行回测」。也可以点击「分三段对比」，检查同一策略在三个连续区间的表现。示例股票仅用于演示。</p>
-    <div class="q-guide"><div><b>1　初始化</b><p><code>initialize(context)</code> 只运行一次。用 <code>g.fast = 5</code> 保存参数。<code>context.universe</code> 是右侧股票池。</p></div>
+    <div class="q-guide"><div><b>1　初始化</b><p><code>initialize(context)</code> 只运行一次。用 <code>g.fast = 5</code> 保存参数。<code>context.universe</code> 是当天的股票池。动态模式请在收盘回调里读取名单。</p></div>
     <div><b>2　收盘判断</b><p><code>handle_data(context, data)</code> 每日执行。也可在初始化时用 <code>run_daily(fn, time="close")</code> 注册只接收 context 的函数。</p></div>
     <div><b>3　设置目标仓位</b><p><code>order_target_percent(code, 0.2)</code> 目标为总资产的 20%，传 0 清仓。<code>order_target_value(code, 5000)</code> 按元下单。</p></div></div>
     <details class="sim-help"><summary>数据、账户和日志 API</summary>
@@ -195,7 +200,7 @@ def handle_data(context, data):
       '<path d="M0 '+y(0)+' H1000" stroke="var(--edge)" stroke-dasharray="5 3"/>'+line(b,'var(--faint)')+line(a,'var(--blue)')+
       '<path id="qCross" stroke="var(--dim)" stroke-dasharray="3 4"/></svg></div>'+
       '<div class="sim-axis"><span>'+r.curve[0][0]+'</span><span>'+r.curve.at(-1)[0]+'</span></div><div id="qHover"></div>'+
-      '<p class="q-help">'+esc(r.req.pool.join('、'))+' · 初始 '+money(+r.req.cash)+' 元 · 单边成本万分之'+esc(r.req.cost)+
+      '<p class="q-help">'+esc((r.req.poolLabel||'自定义')+' · '+r.req.pool.length+' 只 · '+r.req.pool.slice(0,12).join('、')+(r.req.pool.length>12?' 等':''))+' · 初始 '+money(+r.req.cash)+' 元 · 单边成本万分之'+esc(r.req.cost)+
       ' · '+r.curve.length+' 个交易日。'+(!r.trades.length?'无成交，请检查股票池、信号、资金和运行日志。':'期末按收盘市值计价。')+'</p>';
     if(r.segments)$('Output').onclick=e=>{
       if(e.target.dataset.slice==null)return;
@@ -235,13 +240,13 @@ def handle_data(context, data):
       $('Output').innerHTML='<div class="q-row"><strong>本机回测记录</strong>每条记录包含代码、参数、股票池和当次结果</div>'+
         (!records.length?'<p>运行后自动保存，换个区间再跑一次即可对照。</p>':
         '<div class="sim-log"><table><thead><tr><th>策略 / 运行时间</th><th>起止日期</th><th>初始资金</th><th>收益</th><th>基准</th><th>回撤</th><th>成交</th><th>操作</th></tr></thead><tbody>'+
-        records.map((r,i)=>'<tr><td>'+esc(r.req.name)+'<br><small>'+new Date(r.time).toLocaleString()+'</small></td><td>'+r.curve[0][0]+' — '+r.curve.at(-1)[0]+
+        records.map((r,i)=>'<tr><td>'+esc(r.req.name)+'<br><small>'+esc(r.req.poolLabel||'自定义')+' · '+new Date(r.time).toLocaleString()+'</small></td><td>'+r.curve[0][0]+' — '+r.curve.at(-1)[0]+
           '</td><td>'+money(+r.req.cash)+'</td><td>'+pct(stats(r).net)+'</td><td>'+pct(stats(r).benchmark)+'</td><td>'+pct(-r.drawdown)+'</td><td>'+r.trades.length+
           '</td><td><button class="link" data-view="'+i+'">报告</button><button class="link" data-restore="'+i+'">复制为策略</button><button class="link" data-remove="'+i+'">删除</button></td></tr>').join('')+'</tbody></table></div>');
       $('Output').onclick=async e=>{
         const d=e.target.dataset;
         if(d.view!=null){result=records[d.view];tab('outcome');message('查看历史快照，不改变当前编辑器。可在回测记录中复制为策略。');}
-        if(d.restore!=null&&!pending){const r=records[d.restore];add({...r.req,id:uid(),name:r.req.name+' 副本'});result=r;tab('outcome');$('Name').focus();}
+        if(d.restore!=null&&!pending){const r=records[d.restore];const {pool,poolLabel,...saved}=r.req;add({...saved,id:uid(),name:r.req.name+' 副本'});result=r;tab('outcome');$('Name').focus();}
         if(d.remove!=null&&confirm('删除本机的这条回测记录？')){
           await dbAction('readwrite',s=>s.delete(records[d.remove].id));historyTab();
         }
@@ -260,7 +265,7 @@ def handle_data(context, data):
     const datasets={
       trades:[['信号日','成交日','股票','方向','股数','价格','成本','卖出盈亏'],r.trades.map(([d,t,c,q,p,f,n])=>[d,t,code(c),q>0?'买入':'卖出',Math.abs(q),money(p),money(f),n==null?'—':money(n)])],
       positions:[['股票','股数','持仓均价','期末估值单价','浮动盈亏'],r.holdings.map(([c,q,p,v,n])=>[code(c),q,p,money(v),money(n)])],
-      days:[['日期','总资产','现金','持仓数','累计收益','同期基准'],r.curve.map(([d,v,b,c,n])=>[d,money(v),money(c),n,pct(v/r.req.cash-1),pct(b)])],
+      days:[['日期','总资产','现金','持仓数','入池数','累计收益','同期基准'],r.curve.map(([d,v,b,c,n,size])=>[d,money(v),money(c),n,size??'—',pct(v/r.req.cash-1),pct(b)])],
       logs:[['日期','消息'],r.logs]
     };
     const [head,rows]=datasets[k];
@@ -289,9 +294,10 @@ def handle_data(context, data):
   function run(batch=false){
     if(pending||!$('Config').reportValidity())return;
     save();
-    const list=pool();
+    const {pool:list,schedule,error,label}=QuantUniverse.resolve(current,pool(),names);
+    if(error)return message(error,true);
     const bad=list.filter(x=>!Object.hasOwn(catalog.codes,x));
-    if(!list.length||list.length>60||bad.length)return message(bad.length?'未找到行情 '+bad.join('、'):'股票池需要 1 至 60 只股票。',true);
+    if(!list.length||bad.length)return message(bad.length?'未找到行情 '+bad.join('、'):'股票池为空。',true);
     if(current.source.length>50000)return message('策略代码上限为 5 万字符。',true);
     if(!current.source.trim())return message('请先输入 Python 策略。',true);
     if(dates.filter(d=>d>=current.start&&d<=current.end).length<2)return message('起止日期须覆盖至少两个交易日。',true);
@@ -299,7 +305,7 @@ def handle_data(context, data):
     const selected=dates.filter(d=>d>=current.start&&d<=current.end);
     if(batch&&selected.length<6)return message('分段对比至少需要 6 个交易日。',true);
     const ranges=batch?[0,1,2].map(i=>({start:selected[Math.floor(i*selected.length/3)],end:selected[Math.floor((i+1)*selected.length/3)-1]})):[{start:current.start,end:current.end}];
-    pending={...current,pool:list,ranges};dirty=false;running(true);message('正在启动…');
+    pending={...current,pool:list,poolLabel:label,schedule,ranges};dirty=false;running(true);message('正在启动…');
     try{
       worker??=new Worker('quant-worker.js');
       worker.onerror=e=>stop(e.message||'策略运行环境加载失败，请刷新后重试。');
@@ -316,8 +322,8 @@ def handle_data(context, data):
           }
           return;
         }
-        const {ranges,...snapshot}=req;
-        const records=data.results.map((v,i)=>({...v,id:uid(),time:Date.now()+i,req:{...snapshot,...ranges[i]}}));
+        const {ranges,schedule,...snapshot}=req;
+        const records=data.results.map((v,i)=>({...v,id:uid(),time:Date.now()+i,req:{...snapshot,...ranges[i],pool:schedule?[...new Set(Object.entries(schedule).filter(([d])=>d>=ranges[i].start&&d<=ranges[i].end).flatMap(([,v])=>v))]:snapshot.pool}}));
         result=records.length===1?records[0]:{...records[0],segments:records,which:0};
         tab('outcome');
         message('回测完成 · '+req.name+' · '+(records.length===1?result.trades.length+' 笔成交':'三个区间已分别运行')+(dirty?' · 输入已变化，报告使用启动时的参数。':''));
@@ -325,7 +331,7 @@ def handle_data(context, data):
         try{await dbAction('readwrite',s=>{for(const record of records)s.put(record);return {result:null};});}
         catch{message('运行完成，但本机存储不可用，未保存本次报告。',true);}
       };
-      timer=setTimeout(()=>stop('运行超过 90 秒，已停止。请检查循环或网络。'),90000);
+      timer=setTimeout(()=>stop('运行超过 300 秒，已停止。请检查循环或网络。'),300000);
       worker.postMessage({req:pending,catalog});
     }catch(e){stop(e.message);}
   }
@@ -358,16 +364,39 @@ def handle_data(context, data):
   for(const k of ['Start','End']){$(k).min=dates[0];$(k).max=end;}
   $('Periods').onclick=e=>{
     if(e.target.dataset.period==null)return;
-    $('Start').value=dates.at(-Number(e.target.dataset.period))||dates[0];$('End').value=end;changed();
+    $('Start').value=dates.at(-Number(e.target.dataset.period))||dates[0];if($('Start').value<QuantUniverse.minimum($('Mode').value))$('Start').value=QuantUniverse.minimum($('Mode').value);$('End').value=end;changed();
   };
   function setPool(list){
     if(!list?.length)return message('没有可导入的股票。',true);
-    $('Pool').value=list.slice(0,60).join(', ');changed();
-    message('已导入 '+Math.min(list.length,60)+' 只当前标的。名单并非历史时点选股结果，请注意选择偏差。');
+    $('Pool').value=list.join(', ');changed();
+    message('已导入 '+list.length+' 只当前标的。名单并非历史时点选股结果，请注意选择偏差。');
   }
   $('Picks').onclick=()=>setPool(window.AnbeiSmart?.candidates);
   $('Watch').onclick=()=>{try{setPool(JSON.parse(localStorage.getItem('anbei-watch')||'[]'));}catch{message('读取自选失败。',true);}};
-  $('Config').oninput=changed;$('Name').oninput=changed;$('Code').oninput=changed;
+  $('Members').onchange=async()=>{
+    const file=$('Members').files[0],target=current;
+    if(!file)return;
+    try{
+      if(file.size>2000000)throw Error('成分文件上限 2 MB');
+      const members=QuantUniverse.parse(await file.text());
+      if(current!==target)return;
+      current.members=members;current.memberFile=file.name;changed();
+      message('成分表已导入，回测按生效日使用。');
+    }catch(e){message(e.message,true);}
+    finally{$('Members').value='';}
+  };
+  $('Example').onclick=()=>{
+    if(/def\s+select_universe\s*\(/.test($('Code').value))return message('已存在选股函数，保留你的代码。');
+    $('Code').value+='\n# 每日选取近五日涨幅最高的 20 只股票\ndef select_universe(context, data):\n    ranks = []\n    for code in data:\n        p = history(code, 6)\n        if len(p) == 6:\n            ranks.append((p[-1] / p[0], code))\n    return [c for score, c in sorted(ranks, reverse=True)[:20]]\n';
+    highlight();changed();$('Code').scrollTop=$('Code').scrollHeight;
+  };
+  $('Config').oninput=e=>{
+    if(e.target===$('Mode')&&$('Start').value<QuantUniverse.minimum($('Mode').value)){
+      $('Start').value=QuantUniverse.minimum($('Mode').value);
+      if($('End').value<=QuantUniverse.minimum($('Mode').value))$('End').value=end;
+    }
+    changed(e);
+  };$('Name').oninput=changed;$('Code').oninput=changed;
   $('Code').onscroll=scroll;$('Code').onselect=cursor;$('Code').onkeyup=cursor;$('Code').onclick=cursor;
   $('Code').onkeydown=e=>{
     if(e.key==='Tab'&&!e.shiftKey){

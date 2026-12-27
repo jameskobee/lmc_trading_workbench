@@ -109,8 +109,24 @@
           <div id="qRange"></div>
           <div class="q-pair"><label>初始资金（元）<input type="number" id="qCash" min="1000" max="1000000000" step="1" required></label><label>单边成本（万分之）<input type="number" id="qCost" min="0" max="500" step="0.1" required></label></div>
           <label>比较基准<select id="qBenchmark"><option value="index">上证指数</option><option value="cash">现金（零收益）</option><option value="first">股票池首只 · 买入持有</option></select></label>
-          <label>股票池 <span id="qCount"></span><textarea id="qPool" rows="2" spellcheck="false" required placeholder="输入代码或完整股票名，逗号分隔"></textarea></label>
-          <div class="q-pool-actions"><button type="button" id="qWatch" class="link">导入自选</button><button type="button" id="qPicks" class="link">导入当前选股结果</button></div>
+          <label>股票池模式　<span id="qCount"></span>
+            <select id="qMode">
+              <option value="custom">自定义 · 固定名单</option>
+              <option value="market">全市场 · 每日有行情的股票</option>
+              <option value="score">动态选股 · 南京路彼岸历史评分</option>
+              <option value="dynamic">动态选股 · 双周期相对强度</option>
+              <option value="sector">行业 · 选择一个行业</option>
+              <option value="board">交易板块 · 主板 / 创业板 / 科创板</option>
+              <option value="index">指数成分 · 导入历史名单</option>
+              <option value="python">策略自主选股 · Python</option>
+            </select></label>
+            <label id="qSectorRow" hidden>行业<select id="qSector"></select></label>
+            <label id="qBoardRow" hidden>交易板块<select id="qBoard"><option value="main">沪深主板</option><option value="growth">创业板</option><option value="star">科创板</option></select></label>
+            <label id="qLimitRow" hidden>每天最多入池<select id="qLimit"><option>10</option><option>30</option><option>50</option><option>100</option><option value="0">全部符合条件的股票</option></select></label>
+            <div id="qIndexRow" hidden><label>成分历史 CSV · 每行填写生效日,股票代码<input type="file" id="qMembers" accept=".csv,.txt"></label><small id="qFileInfo"></small></div>
+            <button type="button" hidden class="link" id="qExample">插入选股函数示例</button>
+            <div id="qManual"><label>股票代码或名称<textarea id="qPool" rows="2" spellcheck="false" required placeholder="输入代码或完整股票名，逗号分隔"></textarea></label>
+          <div class="q-pool-actions"><button type="button" id="qWatch" class="link">导入自选</button><button type="button" id="qPicks" class="link">导入当前选股结果</button></div></div>
           <p id="qPoolNote"></p>
           <div class="q-execute"><button id="qRun" class="btn-primary">▷　运行回测</button><button id="qBatch" class="btn-ghost sm" type="button" title="将所选交易日分为三段，每段独立运行">分三段对比</button></div>
           <button id="qStop" class="btn-ghost sm" type="button" hidden>停止运行</button>
@@ -469,6 +485,8 @@
 <script src="simulation.js"></script>
 <script src="quant-catalog.js"></script>
 <script src="author-data.js"></script>
+<script src="quant-pools.js"></script>
+<script src="quant-universe.js"></script>
 <script src="quant.js"></script>
 <script src="case-view.js"></script>
 <script defer src="https://cdn.jsdelivr.net/npm/@tencent-ai/workbuddy-cloud-sdk@dev/lib/index.global.js"></script>

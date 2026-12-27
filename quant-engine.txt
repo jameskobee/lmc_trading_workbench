@@ -28,6 +28,9 @@ def compile_strategy(source):
 
 def run(req):
     dates, bars, bench = req['dates'],req['bars'],req['benchmarkSeries']
+    schedule=req.get('schedule')
+    mode=req.get('poolMode','custom')
+    changing=schedule is not None or mode in ('market','python','board','sector')
     codes = list(bars)
     initial = cash = float(req['cash'])
     rate = float(req['cost'])/10000
@@ -41,6 +44,7 @@ def run(req):
     if req.get('benchmark')=='cash':
         bench=[1]*len(dates)
     elif req.get('benchmark')=='first':
+        if changing: raise ValueError('动态股票池请选择指数或现金基准')
         series=bars[codes[0]]
         if not series[ids[0]]:
             raise ValueError('首只股票在起始交易日没有价格，无法作为基准')
@@ -48,7 +52,8 @@ def run(req):
         for row in series:
             bench.append(row[3] if row else (bench[-1] if bench else None))
     curve, fills, logs, positions, marks, scheduled, pending = [], [], [], {}, {}, [], {}
-    context=SimpleNamespace(universe=codes.copy(), portfolio=None)
+    eligible=set()
+    context=SimpleNamespace(universe=[] if changing else codes.copy(), portfolio=None)
     g=SimpleNamespace()
     current=ids[0]-1
     phase='init'
@@ -85,6 +90,11 @@ def run(req):
             raise ValueError('只能在收盘回调中对股票池内的标的下单')
         if not isinstance(weight,(float,int)) or not 0<=weight<=1:
             raise ValueError('目标比例须为 0 到 1 的小数')
+        if weight and code not in eligible:
+            raise ValueError(f'{code} 不在当日股票池，仅可清仓')
+        if not weight and code not in positions:
+            pending.pop(code,None)
+            return
         pending[code]=float(weight)
 
     def order_target_value(code,amount):
@@ -144,6 +154,9 @@ def run(req):
     if not callable(env.get('initialize')):
         raise ValueError('请定义 initialize(context)')
     env['initialize'](context)
+    select=env.get('select_universe')
+    if mode=='python' and not callable(select):
+        raise ValueError('策略自主选股需要定义 select_universe(context, data)')
     callback=env.get('handle_data')
     if not scheduled and not callable(callback):
         raise ValueError('请定义 handle_data(context, data) 或注册 run_daily')
@@ -152,7 +165,10 @@ def run(req):
         phase='open'
         rebalance(index)
         data={}
-        for c in codes:
+        if schedule is not None and dates[index] not in schedule:
+            raise ValueError('缺少当日股票池 '+dates[index])
+        active=schedule[dates[index]] if schedule is not None else codes
+        for c in (dict.fromkeys([*active,*positions]) if schedule is not None else codes):
             row=bars[c][index]
             if row:
                 marks[c]=row[3]/100
@@ -164,7 +180,22 @@ def run(req):
         peak=max(peak,equity)
         drawdown=max(drawdown,1-equity/peak)
         curve.append([dates[index],equity,bench[index]/bench[ids[0]]-1,cash,len(positions)])
+        if changing:
+            context.universe=[c for c in active if c in data]
+            if mode=='python':
+                phase='select'
+                allowed=set(context.universe)
+                chosen=list(dict.fromkeys(select(context,data.copy())))
+                if not set(chosen)<=allowed: raise ValueError('自选函数返回了无当日行情的代码')
+                context.universe=chosen
+        eligible=set(context.universe) if changing else set(codes)
+        curve[-1].append(len(eligible))
         phase='signal'
+        if schedule is not None or mode=='python':
+            data={c:data[c] for c in context.universe}
+            for code in positions.keys()-eligible:
+                order_target_percent(code,0)
+                log('移出股票池，下一开盘尝试清仓',code)
         for fn in scheduled: fn(context)
         if callback: callback(context,data)
         if sum(pending.values())>1.00000001: raise ValueError(f'{dates[index]} 提交的目标比例合计超过 100%')
@@ -174,9 +205,18 @@ def run(req):
                   for c,p in positions.items()])
 
 
+_data={}
+def load_part(payload):
+    if not payload:
+        _data.clear()
+    else:
+        _data.update(json.loads(payload))
+
 def simulate(payload):
     try:
-        return json.dumps(run(json.loads(payload)),ensure_ascii=False,allow_nan=False)
+        req=json.loads(payload)
+        if 'bars' not in req: req['bars']={c:_data[c] for c in req['pool']}
+        return json.dumps(run(req),ensure_ascii=False,allow_nan=False)
     except Exception as exc:
         lines=[frame.lineno for frame in traceback.extract_tb(exc.__traceback__) if frame.filename=='strategy.py']
         line=getattr(exc,'lineno',None) or (lines[-1] if lines else None)

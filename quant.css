@@ -117,3 +117,7 @@
 #qAuthors p b{color:var(--ink);font-weight:500}
 .qa-grid{display:grid;grid-template-columns:1fr 1fr;gap:24px;border-block:1px solid var(--edge);padding:14px 0;margin:14px 0}
 @media(max-width:700px){.qa-grid{grid-template-columns:1fr;gap:14px}.qa-row strong{border:0;padding:0}.qa-row span:last-of-type{margin-right:auto}#qAuthors summary{margin-top:6px}}
+
+#qManual .q-pool-actions{margin-top:6px}#qPoolNote,#qFileInfo{line-height:1.55;overflow-wrap:anywhere;color:var(--dim)}#qConfig [hidden]{display:none!important}#qConfig>div{min-width:0}
+
+#qPeriods button:disabled{opacity:.4;cursor:default}
