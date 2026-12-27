@@ -50,3 +50,33 @@
   .sim-title .link{display:block;padding-left:0}
   .sim-legend{font-size:12px}
 }
+.v6-mark{font:600 13px var(--num);color:var(--blue);letter-spacing:0;vertical-align:middle}
+#regime{padding-block:16px}
+.environment{display:grid;grid-template-columns:repeat(4,1fr);gap:12px}
+.environment span,.industry small,#versions .lab-record span{color:var(--dim);font-size:12px}
+.environment strong{font:600 21px var(--num);display:block;margin-top:3px}
+.environment>div+div{border-left:1px solid var(--edge);padding-left:18px}
+.industry,.watch-controls,.lab-tabs{display:flex;align-items:center;gap:14px;flex-wrap:wrap;font-size:13px;margin-top:12px}
+.industry{padding-top:12px;border-top:1px solid var(--edge2)}
+.industry small{margin-left:auto}
+.watch-controls button,.lab-tabs button{padding:4px 0}
+.lab-tabs button{border-bottom:2px solid transparent;color:var(--dim)}
+.lab-tabs button.on{border-color:var(--blue);color:var(--ink)}
+.lab-record{border-top:1px solid var(--edge2);padding:14px 0 0;margin-top:15px;font-size:13px}
+.lab-record button{margin-left:12px}
+#alertHistory{white-space:pre-wrap;max-height:155px;overflow:auto;font-size:13px}
+#regime .sim-help{margin-top:10px}
+#regime summary{padding-top:9px}
+#simForm .sim-check{white-space:nowrap}
+#simForm input[type=checkbox]{margin-left:0}
+#simWorkspace .sim-help>p{color:var(--dim)}
+@media(max-width:600px){
+ .environment{grid-template-columns:1fr 1fr}
+ .environment>div:nth-child(3){padding-left:0;border:0}
+ .industry{display:grid;gap:5px}
+ .industry small{margin-left:0}
+ #simWorkspace .sim-log th,#simWorkspace .sim-log td{padding:9px}
+ #simWorkspace .sim-log th:first-child,#simWorkspace .sim-log td:first-child{position:sticky;left:0;background:var(--panel)}
+ #simWorkspace .sim-log th:first-child{z-index:2;background:var(--panel2)}
+ .sim-title{font-size:20px}
+}

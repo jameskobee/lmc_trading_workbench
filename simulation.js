@@ -7,17 +7,17 @@
   const tone=v=>v>0?'up':v<0?'down':'flat';
   const escape=t=>String(t).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;');
   const beijing=()=>new Date(Date.now()+28800000).toISOString().slice(0,10);
-  let data, last, active, order, cfg={...S.defaults}, period=120, problem='', generation=0, loading=false;
+  let data, last, active, order, cfg={...S.defaults,adaptive:true,leaders:false}, period=120, problem='', generation=0, loading=false;
   const label=c=>escape(data.names[c]||c);
   const quoteTime=q=>q.time.slice(0,4)+'-'+q.time.slice(4,6)+'-'+q.time.slice(6,8)+' '+q.time.slice(8,10)+':'+q.time.slice(10,12)+':'+q.time.slice(12,14);
   const visible=()=>el('view-simulation').classList.contains('on')&&!document.hidden;
   function settings() {
-    const f=new FormData(form), c={mode:f.get('mode'),trend:f.has('trend')};
+    const f=new FormData(form), c={mode:f.get('mode'),trend:f.has('trend'),adaptive:f.has('adaptive'),leaders:f.has('leaders')};
     for(const k of ['strength','stop','target','size','hold','costs']) c[k]=Number(f.get(k));
     return c;
   }
   function describe(c) {
-    return S.strategies[c.mode].name+' · 强度 ≥ '+c.strength+' · '+(c.trend?'大盘过滤':'不限大盘')+
+    return S.strategies[c.mode].name+' · 强度 ≥ '+c.strength+' · '+(c.trend?'大盘过滤':'不限大盘')+(c.adaptive?' · 动态仓位':' · 固定仓位')+(c.leaders?' · 仅主线':'')+
       ' · 止损 '+c.stop+'% / 止盈 '+c.target+'% · '+c.hold+' 日 · 仓位 '+c.size+'% · 成本万分之'+c.costs;
   }
   function ledger(rows,all=false) {
@@ -53,6 +53,18 @@
       (r.closed<20?' 已平仓样本少于 20 笔，胜率参考价值有限。':'')+'</p>'+
       '<details class="sim-help" open><summary>模拟成交流水</summary>'+ledger(r.rows)+'</details>'+
       '<details class="sim-help"><summary>逐日复盘 · 包含未交易原因</summary>'+ledger(r.rows,true)+'</details>';
+    StrategyLab.report(data.days,cfg,r,applyTrial,describe);
+  }
+
+  function applyTrial(c) {
+    cfg={...c};
+    for(const [k,v] of Object.entries(cfg)) {
+      const field=form.elements[k];
+      if(!field) continue;
+      if(field.type==='checkbox') field.checked=v;else field.value=v;
+    }
+    form.requestSubmit();
+    el('simForm').scrollIntoView({block:'center'});
   }
 
   function syncAccount() {
@@ -77,9 +89,10 @@
     generation++;
     const c=active?.cfg||cfg, a=active?.account||S.initial(), p=a.position;
     order=S.plan(last,a,c);
+    StrategyLab.market(last,c,p);
     const overdue=beijing()>S.nextWeekday(last.date);
     const title=problem||overdue?'等待更新':order.type==='wait'?'暂停开仓':p?'管理模拟持仓':'只观察一只';
-    el('simMode').textContent=S.strategies[c.mode].name+' v1 · '+(active?(problem||overdue?'已暂停':'模拟运行'):'空仓预览');
+    el('simMode').textContent=S.strategies[c.mode].name+' · '+(active?(problem||overdue?'已暂停':'模拟运行'):'空仓预览');
     el('simBrief').textContent=title+' · '+last.date+' 收盘后';
     el('simAsOf').textContent='日线截至 '+last.date;
     const detail=order.code?'<button class="link" id="simStock">'+label(order.code)+' '+escape(order.code.toUpperCase())+' ↗</button>':'';
@@ -101,11 +114,13 @@
     el('simReset').hidden=!active&&!problem;
     el('simRefresh').hidden=!!problem||overdue||beijing()!==S.nextWeekday(last.date);
     el('simLive').textContent=problem||overdue?'行情监测已暂停':'等待下一交易日的有效报价';
-    if(visible()) refresh();
+    StrategyLab.monitor({last,order,account:a,cfg:c,disabled:!!problem||overdue});
+    if(monitoring()) refresh();
   }
 
+  const monitoring=()=>visible()||StrategyLab.enabled();
   function refresh() {
-    if(!visible()||!last||problem||beijing()>S.nextWeekday(last.date)) return;
+    if(!monitoring()||!last||problem||beijing()>S.nextWeekday(last.date)) return;
     const id=++generation, code=order.code||'sh000001';
     const node=el('simLive');
     const prev=order.code?(last.bars[code]?.[3]??active?.account.position?.mark):last.close;
@@ -115,20 +130,25 @@
     el('simRefresh').hidden=false;
     node.textContent='正在核验行情时间…';
     window.WorkbenchPlan.fetchLive(code,q=>{
-      if(id!==generation||!visible()) return;
+      if(id!==generation||!monitoring()) return;
       if(!S.usable(q,last.date,prev)) {
         node.textContent='暂无有效盘中报价 · 休市、行情延迟或昨收不匹配时暂停信号';return;
       }
       const bar=[q.open,q.high,q.low,q.price];
       const r=S.step(last,{date:beijing(),bars:{[code]:bar}},active?.account||S.initial(),active?.cfg||cfg);
       const f=r.fill;
+      if(f.side) StrategyLab.alert(r,data.names[code],quoteTime(q));
       node.textContent=(order.code?data.names[code]:'上证指数')+' '+fmt(q.price)+' · '+quoteTime(q)+' 北京时间　'+
         (f.side?(f.side==='buy'?'模拟买入':'模拟卖出')+'触发过 · '+fmt(f.price)+' 元 × '+f.qty+' 股 · ':'')+f.reason+
         '。按日内累计高低价预演，非即时成交指令。';
     });
   }
-  function update() {syncAccount(); report(); display();}
-  form.oninput=()=>{el('simHint').textContent='参数已修改，点击运行回测后更新。';};
+  function update() {
+    syncAccount(); report(); display();
+    el('simBegin').disabled=false;
+    el('freezePlan').disabled=false;
+  }
+  form.oninput=()=>{el('simBegin').disabled=true;el('freezePlan').disabled=true;el('simHint').textContent='参数已修改，点击运行回测后更新。';};
   form.onsubmit=e=>{e.preventDefault();cfg=settings();period=Number(form.elements.period.value);update();};
   form.onreset=()=>setTimeout(()=>form.requestSubmit(),0);
   el('simBegin').onclick=()=>{
@@ -156,9 +176,9 @@
       el('simWorkspace').hidden=false;
       syncAccount();
       if(active) {
-        cfg={...active.cfg};
+        cfg={adaptive:false,leaders:false,...active.cfg};
         for(const [k,v] of Object.entries(cfg)) {
-          if(k==='trend') form.elements[k].checked=v;
+          if(form.elements[k]?.type==='checkbox') form.elements[k].checked=v;
           else if(form.elements[k]) form.elements[k].value=v;
         }
       }
@@ -168,18 +188,18 @@
     document.head.appendChild(script);
   }
   function activate() {
-    if(!visible()) {generation++;return;}
+    if(!monitoring()) {generation++;return;}
     if(!data) load();else {syncAccount();display();}
   }
   new MutationObserver(activate).observe(el('view-simulation'),{attributes:true,attributeFilter:['class']});
   document.addEventListener('visibilitychange',activate);
   window.addEventListener('storage',e=>{if(e.key===key&&data) update();});
-  setInterval(()=>{if(data&&visible()) {
+  setInterval(()=>{if(data&&monitoring()) {
     if(beijing()>S.nextWeekday(last.date)) display();else refresh();
   }},30000);
   const today=window.SIM_TODAY;
   if(today?.date===window.WB_SCORES.history.at(-1).day) {
-    const preview=S.plan(today,S.initial(),S.defaults);
+    const preview=S.plan(today,S.initial(),cfg);
     let running=false;
     try { running=!!localStorage.getItem(key); } catch {}
     el('simBrief').textContent=(beijing()>S.nextWeekday(today.date)?'日线待更新':

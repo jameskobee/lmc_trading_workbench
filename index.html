@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="color-scheme" content="dark light">
-<title>工作台 · Trading Workbench</title>
+<title>交易工作台 V6.0 · Trading Workbench</title>
 <script>try{var t=localStorage.getItem('anbei-theme');if(!t)t='dark';document.documentElement.setAttribute('data-theme',t);}catch(e){document.documentElement.setAttribute('data-theme','dark');}</script>
 <link rel="stylesheet" href="styles.css">
 <link rel="stylesheet" href="score-view.css">
@@ -72,20 +72,27 @@
   </section>
 
   <section class="view" id="view-simulation">
-    <div class="view-head"><div><h2>交易模拟</h2><p>先看下一步，再用历史行情检验规则。仅模拟，不连接券商。</p></div><span id="simAsOf" class="badge">正在载入日线…</span></div>
+    <div class="view-head"><div><h2>交易模拟 <small class="v6-mark">V6.0</small></h2><p>先看下一步，再用历史行情检验规则。仅模拟，不连接券商。</p></div><span id="simAsOf" class="badge">正在载入日线…</span></div>
     <div id="simWorkspace" hidden>
+      <section class="panel" id="regime"></section>
       <div class="sim-grid">
         <section class="panel">
           <div class="panel-head"><h3>下一交易日</h3><span class="muted" id="simMode"></span></div>
           <div id="simPlan"></div>
           <div class="sim-feed"><div id="simLive" role="status"></div><button id="simRefresh" class="link">刷新报价</button></div>
+          <div class="watch-controls"><button class="link" id="notifyToggle">开启桌面提醒</button><button class="link" id="exportOrder">导出本机监测计划</button></div>
+          <p id="notifyStatus" class="sim-note"></p>
+          <details class="sim-help"><summary>提醒记录与运行条件</summary>
+            <p>浏览器提醒需保持此站点打开，后台计时可能被系统暂停。关闭浏览器前可导出计划，用项目 scripts/watch.cjs 独立监测到当日收盘。提醒只标记模拟触发，不发送订单。</p>
+            <div id="alertHistory"></div>
+          </details>
           <details class="sim-help"><summary>什么时候进场、退出？</summary><div id="simRules"></div></details>
         </section>
         <section class="panel">
           <div class="panel-head"><h3>模拟账户</h3><span class="muted">本机保存 · 人民币</span></div>
           <div id="simAccount"></div>
           <div class="sim-actions"><button class="btn-primary" id="simBegin">开始模拟</button><button class="link" id="simReset" hidden>重置账户</button></div>
-          <p class="sim-note">从最新收盘起算，盘中启动也会回放当日已发生的触发。每天更新日线后按相同规则记账，打开页面可补算。此页可见时每 30 秒核验报价。</p>
+          <p class="sim-note">从最新收盘起算，盘中启动也会回放当日已发生的触发。每天更新日线后按相同规则记账，打开页面可补算。此页可见或已启用桌面提醒时，每 30 秒尝试核验报价。</p>
           <details class="sim-help"><summary>模拟账户流水</summary><div id="simLedger"></div></details>
         </section>
       </div>
@@ -99,18 +106,24 @@
           <label>止盈 %<input name="target" type="number" min="1" max="60" value="10" step="0.5" required></label>
           <label>持有天数<input name="hold" type="number" min="1" max="30" value="5" required></label>
           <label>仓位 %<input name="size" type="number" min="1" max="100" value="20" required></label>
-          <label>单边成本（万分之）<input name="costs" type="number" min="0" max="100" value="10" required></label>
+          <label>成本 / 万分之<input name="costs" type="number" min="0" max="100" value="10" required></label>
           <label class="sim-check"><input type="checkbox" name="trend" checked>大盘过滤</label>
+          <label class="sim-check"><input type="checkbox" name="adaptive" checked>动态仓位</label>
+          <label class="sim-check"><input type="checkbox" name="leaders">只看主线</label>
           <button class="btn-primary">运行回测</button><button type="reset" class="link">恢复默认</button>
         </form>
         <p id="simHint" class="sim-note"></p>
         <div id="simReport"></div>
+        <div id="attribution"></div>
         <details class="sim-help"><summary>回测假设与局限</summary>
           <p>初始资金 10 万元，按 100 股整数倍模拟，单边成本默认万分之十，合并估计手续费和滑点。只持有一只，不加仓，当天买入最早下一个交易日卖，卖出当天不换股。收盘按市值计入未实现盈亏，期末不强制卖出。最大回撤按每日收盘资产较此前峰值的最大跌幅计算。</p>
           <p>使用当前股票名单、名称和缓存日线重放，存在幸存者偏差和复权误差。日线不能还原盘中先后顺序，跳空按开盘价处理，同日触及两条退出线按止损计。缺行情或全天只有一个价格时不成交，缺收盘价时沿用上次估值。未精确模拟涨跌停排队、冲击和税费，结果可能偏乐观。</p>
           <p>报价仅校验下一工作日及连续交易时段，遇节假日顺延、数据超过 90 秒或昨收不符时暂停预演，等待日线更新。区间切换均从空仓开始。策略采用两个周期的相对强度，独立于彼岸综合分。反复调参容易过度拟合，历史回测不能保证未来表现。</p>
         </details>
       </section>
+      <section class="panel" id="validation"></section>
+      <section class="panel" id="learning"></section>
+      <section class="panel" id="versions"></section>
     </div>
   </section>
   <!-- 所有选股相关功能集中在这一页 -->
@@ -392,6 +405,9 @@
 <script src="plan.js"></script>
 <script src="simulator.js"></script>
 <script src="sim-today.js"></script>
+<script src="research-data.js"></script>
+<script src="research.js"></script>
+<script src="strategy-lab.js"></script>
 <script src="simulation.js"></script>
 <script src="case-view.js"></script>
 <script defer src="https://cdn.jsdelivr.net/npm/@tencent-ai/workbuddy-cloud-sdk@dev/lib/index.global.js"></script>
