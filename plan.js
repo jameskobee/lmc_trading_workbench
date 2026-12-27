@@ -173,5 +173,5 @@
     render();
     fetchLive(code, function (v) { state.live = v; state.liveState = v ? '已连接' : '快照'; if (state.code === code) render(); });
   }
-  window.WorkbenchPlan = { show: show, render: render, state: state };
+  window.WorkbenchPlan = { fetchLive: fetchLive, show: show, render: render, state: state };
 })();
