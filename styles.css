@@ -751,3 +751,5 @@ main{padding-top:22px;padding-bottom:24px}
   .indicator-controls input{min-width:0}
 }
 @media(prefers-reduced-motion:reduce){.view{animation:none}button{transition:none}}
+
+#focus{margin-bottom:16px;line-height:1.65;font-size:14px}#focus small{color:var(--dim);display:block;font-size:12px}#focus p{margin:5px 0 9px}.focus-list{display:grid;grid-template-columns:repeat(auto-fit,minmax(205px,1fr));gap:12px;margin:10px 0}.focus-list>div{padding:10px 14px;background:var(--panel2);border-radius:6px}.focus-list span{color:var(--blue);font-size:13px}
