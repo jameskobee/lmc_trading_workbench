@@ -1447,13 +1447,19 @@ html:root[data-theme] .read[aria-pressed=false]{box-shadow:none!important;backgr
       }
       var last = pts[pts.length-1].p;
       var col = prec!=null ? (last>=prec ? (light?'#d61f2e':'#f23645') : (light?'#07995a':'#0ecb81')) : '#3291FF';
-      /* 面积 */
-      ctx.beginPath();
-      for(i=0;i<pts.length;i++){ var x=X(i), y=Y(pts[i].p); if(i===0) ctx.moveTo(x,y); else ctx.lineTo(x,y); }
-      ctx.strokeStyle = col; ctx.lineWidth = 1.6; ctx.stroke();
-      ctx.lineTo(X(pts.length-1), T+ih); ctx.lineTo(X(0), T+ih); ctx.closePath();
-      var grad=ctx.createLinearGradient(0,T,0,T+ih);grad.addColorStop(0,col+'50');grad.addColorStop(1,col+'03');ctx.fillStyle=grad;ctx.fill();
-      ctx.beginPath();ctx.arc(X(pts.length-1),Y(last),3,0,Math.PI*2);ctx.fillStyle=col;ctx.fill();
+      // Five consecutive minute samples, split at the lunch break.
+      ctx.fillText('5 点聚合 K · 分钟采样', L+iw/2,T+10);
+      for(let start=0;start<pts.length;){
+        let end=start+1;
+        const morning=p=>Number(String(p.t).replace(':','').slice(0,4))<1200;
+        while(end<pts.length && end-start<5 && morning(pts[end])===morning(pts[start]))end++;
+        const values=pts.slice(start,end).map(p=>p.p), x=X((start+end-1)/2);
+        const a=Y(values[0]),b=Y(values.at(-1)),width=Math.max(1,iw/240*(end-start)*.7);
+        ctx.strokeStyle=ctx.fillStyle=b<=a?'#e34b51':'#0b9e78';
+        ctx.beginPath();ctx.moveTo(x,Y(Math.max(...values)));ctx.lineTo(x,Y(Math.min(...values)));ctx.stroke();
+        ctx.fillRect(x-width/2,Math.min(a,b),width,Math.max(1,Math.abs(a-b)));
+        start=end;
+      }
       /* 最高/最低标注 */
       ctx.fillStyle = txtCol; ctx.font = '10px sans-serif'; ctx.textAlign='left';
       ctx.fillText(fmt(max-pad), L+2, T+9);

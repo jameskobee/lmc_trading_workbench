@@ -531,7 +531,7 @@ html[data-theme="dark"] .btn,html[data-theme="dark"] .next,html[data-theme="dark
 @media(prefers-reduced-motion:reduce){.btn,.next,.wb-pill,.quiet,.more,.chip,[role="tab"]{transition:none!important}}
 /* 原模块标题行隐藏，避免双标题（信息副行保留） */
 .masthead,.topbar{display:none!important}
-</style></head>
+</style><script src="../quant-catalog.js"></script><script src="../candles.js"></script></head>
 <style>html:root[data-theme=light]{
  --paper:#f2f5fa;--face:#fff;--shade:#f3f6fa;--hint:#eaf2ff;--edge:#192e5014;--primary:#152238;--second:#65758e;--soft:#6b7990;--action:#195ed0;--float:0 5px 18px #263c5b06,0 1px 2px #263c5b06;
  --up:#d63841!important;--down:#008360!important}
@@ -761,16 +761,10 @@ document.getElementById('summaryLine').innerHTML=
  '<span class="chip pos">趋势偏强 '+strong+'</span><span class="chip">中性 '+(stocks.length-strong-weak)+'</span><span class="chip neg">趋势偏弱 '+weak+'</span>';
 document.getElementById('marketLine').innerHTML=(S.market||[]).map(function(m){
  return '<span class="mkt-item"><span class="mkt-nm">'+esc(m.name)+'</span><span class="mkt-pr"><b>'+esc(m.close)+'</b> <span class="'+cls(m.pct)+'">'+pct(m.pct)+'</span></span></span>';}).join('')||'<span class="sub">大盘数据暂缺</span>';
-function spark(closes,ma20){
- if(!closes||closes.length<2)return '';
- var w=640,h=110,all=closes.concat((ma20||[]).filter(function(v){return v!=null;}));
- var mn=Math.min.apply(null,all),mx=Math.max.apply(null,all),rg=(mx-mn)||1;
- function pts(arr){return arr.map(function(c,i){return c==null?null:(i/(closes.length-1)*w).toFixed(1)+','+(h-6-(c-mn)/rg*(h-12)).toFixed(1);}).filter(Boolean).join(' ');}
- var up=closes[closes.length-1]>=closes[0];
- return '<svg viewBox="0 0 '+w+' '+h+'" style="width:100%;height:110px;display:block" preserveAspectRatio="none" aria-label="近60日走势">'
-  +'<polyline points="'+pts(ma20||[])+'" fill="none" stroke="var(--accent)" stroke-width="1.6" stroke-dasharray="5 4" opacity=".8"/>'
-  +'<polyline points="'+pts(closes)+'" fill="none" stroke="'+(up?'var(--up)':'var(--down)')+'" stroke-width="2.4" stroke-linejoin="round"/></svg>'
-  +'<p class="sub">近60日收盘走势 · 虚线为 MA20 · 区间 '+mn+' ~ '+mx+'</p>';
+function spark(x){
+ const code=String(x.code).toLowerCase().replace(/^(sh|sz|bj)/,'');
+ const key=(code.startsWith('6')?'sh':/^[489]/.test(code)?'bj':'sz')+code;
+ return (x.bars60?Candles.svg(x.bars60,640,140):Candles.slot(key,60,640,140,x.ind.date))+'<p class="sub">近60日 K 线 · '+(x.bars60?'腾讯前复权':'工作台历史日线')+'</p>';
 }
 function kv(k,v){return '<div class="kv"><span>'+esc(k)+'</span><b>'+esc(v)+'</b></div>';}
 function card(x){
@@ -783,7 +777,7 @@ function card(x){
    +'<span class="chip '+(x.score>=65?'pos':x.score<45?'neg':'')+'">'+esc(x.verdict)+'</span></div></div>';
  h+='<div class="gauge"><i style="left:'+x.score+'%"></i></div><div class="gauge-scale"><span class="gs-weak">弱</span><span class="sub">评分：趋势30+MACD20+RSI15+KDJ10+量能10+动量15</span><span class="gs-strong">强</span></div>';
  if(ai.conclusion)h+='<div class="sec ai"><h3>核心结论（AI 生成）</h3><p>'+esc(ai.conclusion)+'</p></div>';
- h+=spark(x.closes,x.ma20line);
+ h+=spark(x);
  h+='<div class="chips">'+(x.signals||[]).map(function(s){return '<span class="chip '+(s.d>0?'pos':s.d<0?'neg':'')+'">'+esc(maText(s.t))+'</span>';}).join('')+'</div>';
  h+='<div class="sec"><h3>技术面</h3><div class="grid">'
    +kv('趋势判定',ind.trend)+kv('MA5 / MA10',[ind.ma5,ind.ma10].join(' / '))
@@ -907,7 +901,7 @@ function analyzeLive(c){
   if(ind.ret20<=-10)risks.push('近20日跌幅 '+ind.ret20+'%，弱势未止跌前不宜盲目抄底。');
   risks.push('跌破支撑 '+ind.lo20+'（20日低点）则支撑失效，止损参考 '+ind.levels.stopLoss+'。');
   liveCache[c]={name:name,code:c,live:true,ind:ind,score:sc,verdict:sc>=65?'趋势偏强':sc>=45?'中性':'趋势偏弱',
-   signals:sig,closes:closes.slice(-60).map(r2),
+   signals:sig,bars60:bars.slice(-60).map(b=>({date:b.day,o:b.open,c:b.close,h:b.high,l:b.low})),closes:closes.slice(-60).map(r2),
    ma20line:closes.slice(-60).map(function(_,i){return maOf(closes.slice(0,closes.length-60+i+1),20);}),
    quote:{},news:[],ai:{},risks:risks};
   delete liveErr[c];liveBusy[c]=0;render();loadQuoteFull(c);

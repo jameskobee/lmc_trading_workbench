@@ -88,7 +88,7 @@
     { id: 'chan', name: '缠论看盘', icon: '⌁', desc: '缠论结构化看盘与买卖点辅助' },
     { id: 'daily', name: '智能分析', icon: '✦', desc: '每日智能复盘与个股分析' },
     { id: 'pattern', name: '诊断个股', icon: '◎', desc: '输入个股代码做多维诊断' },
-    { id: 'race', name: '双龙戏珠', icon: '◆', desc: '腾龙股份 · 行情与走势' }
+    { id: 'race', name: '腾龙专股', icon: '◆', desc: '腾龙股份 · 行情与走势' }
   ];
   var currentTool = 'cockpit';
   function openTool(id) {
@@ -108,21 +108,11 @@
   tick(); setInterval(tick, 1000);
 
   // ---------- 迷你走势线 ----------
-  function sparkline(series, w, h, up) {
-    if (!series || series.length < 2) return '';
-    var vals = series.map(function (p) { return Array.isArray(p) ? p[1] : p; });
-    var min = Math.min.apply(null, vals), max = Math.max.apply(null, vals);
-    var rng = max - min || 1, pad = 3;
-    var pts = vals.map(function (v, i) {
-      return (pad + i * (w - 2 * pad) / (vals.length - 1)) + ',' + (h - pad - (v - min) / rng * (h - 2 * pad));
-    }).join(' ');
-    var col = up ? 'var(--up)' : 'var(--down)';
-    var area = 'M' + pts.replace(/ /g, ' L') + ' L' + (w - pad) + ',' + h + ' L' + pad + ',' + h + ' Z';
-    return '<svg class="spark" viewBox="0 0 ' + w + ' ' + h + '" preserveAspectRatio="none">' +
-      '<path d="' + area + '" fill="' + col + '" opacity="0.10"/>' +
-      '<polyline points="' + pts + '" fill="none" stroke="' + col + '" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"/></svg>';
+  function sparkline(stock,w,h) {
+    const day=stock.kline?.at(-1)?.[0];
+    const end=day && window.Q_CATALOG.dates.filter(d=>d.endsWith(day)&&d<=D.generated.slice(0,10)).at(-1);
+    return Candles.slot(stock.code,w===100?20:w===300?45:90,w,h,end,'spark');
   }
-
   // ---------- 指数（腾讯实时 + 本地K线兜底） ----------
   var IDX = [
     { key: 'sh000001', name: '上证指数' },
@@ -241,7 +231,7 @@
       '<div style="display:flex;align-items:center;gap:8px"><span class="card-style">' + (s.style || '—') + '</span>' +
       '<button class="star' + (starred ? ' on' : '') + '" data-star="' + s.code + '" title="自选">★</button></div></div>' +
       '<div class="card-price"><span class="p">' + fmt(s.price) + '</span><span class="c ' + cls(s.change) + '">' + sign(s.change) + '%</span></div>' +
-      sparkline(s.kline, 300, 38, up).replace('class="spark"', 'class="spark spark-sm"') +
+      sparkline(s, 300, 38, up).replace('class="spark"', 'class="spark spark-sm"') +
       '<div class="tags">' + tags.join('') + '</div>' +
       '<div class="metrics"><span>RPS50 <b>' + s.rps50 + '</b></span><span>120 <b>' + s.rps120 + '</b></span><span>250 <b>' + s.rps250 + '</b></span><span>抗跌 <b>' + s.resist + '</b></span></div>' +
       '<div class="card-foot"><div><span class="score-big">' + s.score + '</span><span class="score-lbl">综合分</span></div>' +
@@ -311,7 +301,7 @@
       '<div class="dh-score"><b>' + s.score + '</b><span>综合分 · ' + (s.style || '—') + '</span></div>' +
       window.ScoreView.detail(code) +
       '<div class="dsec"><h4>模式命中依据</h4><div class="dreason">' + s.reason + '<br><span class="muted">行业：' + (s.sector || s.theme || '—') + '　板块共振：' + s.sectorRed + ' 家　市值：' + s.nmc + ' 亿</span></div></div>' +
-      (s.kline?.length ? '<div class="dsec"><h4>90 日走势</h4>' + sparkline(s.kline, 500, 150, up).replace('class="spark"', 'class="dchart"') + '</div>' : '') +
+      (s.code ? '<div class="dsec"><h4>近 90 日 K 线</h4>' + sparkline(s, 500, 150, up).replace('class="spark"', 'class="dchart"') + '</div>' : '') +
       '<div class="dsec"><h4>辅助指标（不直接相加）</h4>' + bars + '</div>' +
       '<div class="dsec"><h4>关键指标</h4><div class="dgrid">' + [
         ['RPS50', s.rps50], ['RPS120', s.rps120], ['RPS250', s.rps250],
@@ -405,7 +395,7 @@
         var line = (s.kline || []).slice(-20);
         return '<button class="mini-pick" data-code="' + s.code + '"><strong>' + s.name +
           '<small>' + s.code.toUpperCase() + '</small></strong><span>' + (s.style || '—') +
-          '</span><span>' + (sparkline(line, 100, 26, line.length && line[line.length-1][1] >= line[0][1]) || '—') +
+          '</span><span>' + (sparkline(s, 100, 26, line.length && line[line.length-1][1] >= line[0][1]) || '—') +
           '</span><b>' + fmt(s.price) + '</b><b class="' + cls(s.change) + '">' + sign(s.change) +
           '%</b><b>' + s.score + '</b></button>';
       }).join('');

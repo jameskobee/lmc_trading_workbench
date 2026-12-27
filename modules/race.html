@@ -1,5 +1,5 @@
 <!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>双龙戏珠 · 腾龙股份</title>
+<title>腾龙专股 · 腾龙股份</title>
 <style>
 *{box-sizing:border-box}body{margin:auto;max-width:1080px;background:#f4f6fa;color:#172c46;font:15px/1.65 system-ui;padding:16px}
 section{background:white;border:1px solid #dee6ee;border-radius:16px;margin-bottom:14px;padding:20px}
@@ -9,12 +9,15 @@ button{border:0;border-radius:8px;padding:8px 14px;background:#edf3fa;color:#265
 .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(105px,1fr));gap:12px;margin:16px 0}b{display:block;font-size:19px}
 svg{width:100%;height:210px;margin-top:16px}p{background:#eef6ff;padding:12px;border-radius:10px}
 </style>
-<section><header><div><small>双龙戏珠　/　沪市主板 · 603158</small><h1>腾龙股份</h1></div><button id="refresh">刷新报价</button></header>
+<section><header><div><small>腾龙专股　/　沪市主板 · 603158</small><h1>腾龙股份</h1></div><button id="refresh">刷新报价</button></header>
 <div id="quote"></div><small id="stamp">正在请求腾讯行情…</small></section>
-<section><header><h2>收盘走势</h2><div id="period"><button>20日</button> <button class="active">60日</button> <button>120日</button></div></header>
+<section><header><h2>日 K 线</h2><div id="period"><button>20日</button> <button class="active">60日</button> <button>120日</button></div></header>
 <div id="chart">正在读取工作台日线…</div><div id="levels"></div></section>
+<section><h2>跟踪笔记 · 如何验证持有理由</h2>
+<p>2026 年 5 月 14 日的虎扑交流帖强调耐心和长期目标，也提到盘中走势对预期的影响。可见片段未明确指向腾龙股份，无法据此推断作者当前持仓或买卖点。</p>
+<b>复核时看什么？</b>把最初的买入理由与最新公告逐项核对。若股价跌破前期低点，先检查原有判断是否仍成立，避免只因等待回本而延长持有期限。<br><small>公开讨论摘要 · 不参与评分和交易信号</small></section>
 <footer>日线随工作台更新。报价可能延迟，交易前请核对券商行情。均线和高低点仅供观察。</footer>
-<script src="../quant-catalog.js"></script>
+<script src="../quant-catalog.js"></script><script src="../candles.js"></script>
 <script>
 const el=id=>document.getElementById(id), code='sh603158', fmt=x=>x.toFixed(2);
 let bars=[],period=60;
@@ -23,15 +26,10 @@ function grid(items){
 }
 function draw(){
  const part=bars.slice(-period), prices=part.map(x=>x.c), lo=Math.min(...prices), hi=Math.max(...prices);
- const points=prices.map((v,i)=>[i*800/(prices.length-1),200-190*(v-lo)/(hi-lo||1)].join(',')).join(' ');
- el('chart').innerHTML='<svg viewBox="0 0 800 210" preserveAspectRatio="none" aria-label="收盘价折线"><polygon fill="#edf5ff" points="0,210 '+points+' 800,210"/><polyline fill="none" stroke="#1864b8" stroke-width="2" vector-effect="non-scaling-stroke" points="'+points+'"/></svg><div class="row"><small>'+part[0].date+'　'+fmt(prices[0])+'</small><small>区间涨跌 '+fmt((prices.at(-1)/prices[0]-1)*100)+'%</small><small>'+part.at(-1).date+'　'+fmt(prices.at(-1))+'</small></div>';
+ el('chart').innerHTML=Candles.svg(part,800,210)+'<div class="row"><small>'+part[0].date+'　'+fmt(prices[0])+'</small><small>区间涨跌 '+fmt((prices.at(-1)/prices[0]-1)*100)+'%</small><small>'+part.at(-1).date+'　'+fmt(prices.at(-1))+'</small></div>';
 }
 async function historyData(){
- const q=window.Q_CATALOG,id=q.codes[code];
- const res=await fetch('../quant-bars/'+id+'.bin?v='+q.revisions[id]);
- if(!res.ok)throw Error();
- const data=await new Response(res.body.pipeThrough(new DecompressionStream('gzip'))).json();
- bars=data[code].map((r,i)=>r&&({date:q.dates[i],h:r[1]/100,l:r[2]/100,c:r[3]/100})).filter(x=>x&&x.c>0);
+ bars=await Candles.load(code);
  if(bars.length<20)throw Error();
  draw();
  const last=bars.at(-1), week=bars.slice(-5);
