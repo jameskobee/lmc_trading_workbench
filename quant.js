@@ -73,10 +73,19 @@ def handle_data(context, data):
     pass
 `]
   ];
+  const authors=window.AUTHOR_LIBRARY||[];
+
+  for(const a of authors){
+    const v=a.versions.at(-1);
+    if(v){
+
+      templates.push([a.name+' · '+v.name+' v'+v.version,v.note,v.source,v.pool]);
+    }
+  }
   const libraryKey='wb-quant-library-v1';
   const uid=()=>Date.now().toString(36)+'-'+Math.random().toString(36).slice(2,9);
   const fresh=i=>({id:uid(),name:templates[i][0],source:templates[i][2],start:dates.at(-120)||dates[0],
-    end,cash:100000,cost:10,benchmark:'index',universe:'sh600036, sz000333, sz000001'});
+    end,cash:100000,cost:10,benchmark:'index',universe:templates[i][3]||'sh600036, sz000333, sz000001'});
   let library;
   try {library=JSON.parse(localStorage.getItem(libraryKey));}catch{}
   if(!library?.items?.length) library={items:[fresh(0)]};
@@ -335,7 +344,7 @@ def handle_data(context, data):
   $('Save').onclick=()=>{save();message($('Saved').textContent);};
   $('New').onclick=()=>$('Templates').hidden=!$('Templates').hidden;
   $('Dismiss').onclick=()=>$('Templates').hidden=true;
-  $('Choices').innerHTML=templates.map(([name,note],i)=>'<button data-id="'+i+'">'+name+'<small>'+note+'</small></button>').join('');
+  $('Choices').innerHTML=templates.map(([name,note],i)=>'<button data-id="'+i+'">'+esc(name)+'<small>'+esc(note)+'</small></button>').join('');
   $('Choices').onclick=e=>{const b=e.target.closest('button');if(b)add(fresh(+b.dataset.id));};
   $('Copy').onclick=()=>add({...current,id:uid(),name:current.name+' 副本'});
   $('Export').onclick=()=>download((current.name||'strategy')+'.py',current.source);
@@ -375,5 +384,31 @@ def handle_data(context, data):
     if(e.key==='Enter'){e.preventDefault();run();}
     else if(e.key.toLowerCase()==='s'){e.preventDefault();save();}
   });
+  function showAuthor(i=0,j=authors[i].versions.length-1,expanded=false){
+    const a=authors[i],v=a.versions[j];
+    const options=(items,n)=>items.map((x,k)=>'<option value="'+k+'" '+(k===n?'selected':'')+'>'+esc(x)+'</option>').join('');
+    const pick=authors.length>1?'<select id="qAuthor" aria-label="研究作者">'+options(authors.map(x=>x.name),i)+'</select>':'<b>'+esc(a.name)+'</b>';
+    const info='<p>'+esc(a.start)+' 至 '+esc(a.latest)+' · 时间线 '+a.posts+' 条，作者评论 '+a.comments+' 条。按日去重，排除转引。'+
+      (a.targets?'已核对 '+a.checked+' / '+a.targets+' 个有回复的帖子。':'历史评论覆盖不全。')+
+      ' 语料版本 '+esc(a.digest)+(a.pending||a.removed?' · 待复核新增 '+a.pending+' / 移除 '+a.removed:'')+'</p>';
+    const version=a.versions.length>1?'<select id="qRevision" aria-label="策略版本">'+options(a.versions.map(x=>'v'+x.version),j)+'</select>':v?'v'+esc(v.version):'';
+    $('Authors').innerHTML='<div class="qa-row"><span>作者研究</span>'+pick+'<span>去重 '+a.total+' 条</span>'+
+      (v?'<strong>'+esc(v.name)+'</strong>'+version+'<button id="qAdopt" class="btn-ghost sm">创建策略副本</button>':'尚无已审核策略')+'</div>'+
+      '<details '+(expanded?'open':'')+'><summary>语料与学习依据'+(v?'　·　规则与示例回测':'')+'</summary>'+info+
+      (v?'<div class="qa-grid"><div><h4>原文要点与反例</h4>'+v.evidence.map(([day,tag,note])=>'<p><b>'+esc(day+' '+tag)+'</b>　'+esc(note)+'</p>').join('')+
+        '</div><div><h4>日线模拟假设　'+esc(v.date)+'</h4>'+v.rules.map(x=>'<p>'+esc(x)+'</p>').join('')+'</div></div>'+
+        '<h4>固定示例池 · '+v.pool.split(/\s+/).length+' 只 · 初始 10 万元 · 单边成本 0.1%</h4>'+
+        v.results.map(r=>'<p>'+esc(r.start)+' 至 '+esc(r.end)+'　收益 <b>'+pct(r.net)+'</b>　基准 '+pct(r.benchmark)+'　最大回撤 '+pct(r.drawdown)+'　平仓 '+r.closed+' 次</p>').join('')+
+        '<p>这些是原版在历史数据上的回放，可能存在样本选择偏差，未做前向验证。副本可独立修改，运行结果见下方。</p>':'')+'</details>';
+    if($('Author'))$('Author').onchange=e=>showAuthor(+e.target.value,undefined,true);
+    if($('Revision'))$('Revision').onchange=e=>showAuthor(i,+e.target.value,true);
+    if(v)$('Adopt').onclick=()=>{
+      if(pending)return message('请等待当前回测完成。');
+      add({...fresh(3),name:a.name+' · '+v.name+' v'+v.version,source:v.source,universe:v.pool});
+      $('Authors').querySelector('details').open=false;
+      message('已创建独立副本。默认回测近 120 个交易日，可调整日期和示例股票池。');
+    };
+  }
+  if(authors.length)showAuthor();
   open(current);
 })();

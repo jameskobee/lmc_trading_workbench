@@ -53,8 +53,8 @@
       table(['策略','开发段收益','留出段收益','留出段回撤','留出段平仓'],[row('V2 固定仓位',base),row('当前回测参数',current)])+
       '<p class="sim-note">V2 基准为强势突破、强度 90、大盘过滤、固定 20% 仓位、止损 5%、止盈 10%、持有 5 日、单边成本万分之十。留出段在调参后可能已被看过，不等于真实前向检验。</p>';
     $('learning').innerHTML='<div class="panel-head"><h3>从语料到策略假设</h3><span class="muted">'+corpus.end+' · '+corpus.digest+'</span></div>'+
-      '<p class="sim-note">南京路彼岸 · 累计去重 '+corpus.total+' 条。'+(corpus.first?'首次建档。':'本批新增 '+corpus.added+' 条。')+
-      '近 90 个自然日按关键词匹配，至少 3 个日期提及才进入试验。提及不代表支持，参数由项目预设，未改动评分或已启动账户。</p>'+
+      '<p class="sim-note">南京路彼岸 · 截至行情日去重 '+corpus.total+' 条。'+(corpus.first?'首次建档。':'本批新增 '+corpus.added+' 条。')+
+      '完整语料与独立策略见「策略研究」。近 90 个自然日按关键词匹配，至少 3 个日期提及才进入试验。提及不代表支持，参数由项目预设，未改动评分或已启动账户。</p>'+
       table(['假设','提及条数 / 日期数','留出段收益','回撤','平仓','评估','操作'],corpus.topics.map(t=>{
         const v=proposals.find(x=>x.key===t.key);
         const cells=[esc(t.name),t.count+' 条 / '+t.days+' 天'];
