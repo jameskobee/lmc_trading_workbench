@@ -755,3 +755,19 @@ main{padding-top:22px;padding-bottom:24px}
 #focus{margin-bottom:16px;line-height:1.65;font-size:14px}#focus small{color:var(--dim);display:block;font-size:12px}#focus p{margin:5px 0 9px}.focus-list{display:grid;grid-template-columns:repeat(auto-fit,minmax(205px,1fr));gap:12px;margin:10px 0}.focus-list>div{padding:10px 14px;background:var(--panel2);border-radius:6px}.focus-list span{color:var(--blue);font-size:13px}
 
 .live-strip{display:flex;align-items:center;gap:6px 15px;flex-wrap:wrap;margin-bottom:14px;color:var(--dim);font-size:12px}.live-strip summary{cursor:pointer}.live-strip details[open]{flex-basis:100%}.live-strip p{line-height:1.75}.quote-line{font:13px/1.7 var(--num)}.sr-score{white-space:nowrap}
+
+#smart-panel-paper{font-size:14px;line-height:1.7}
+#smart-panel-paper .panel,.paper-stats{margin:14px 0}
+.paper-stats,.paper-row{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:14px;align-items:center}
+.paper-stats{padding:20px;background:var(--panel);border:1px solid var(--edge);border-radius:8px;color:var(--dim)}
+.paper-stats strong{display:block;font:600 20px var(--num);color:var(--ink)}
+.paper-row{padding:15px 0;border-top:1px solid var(--edge);overflow-wrap:anywhere}
+.paper-row button{text-align:left}.paper-row small{display:block;color:var(--dim)}
+.paper-buy{white-space:nowrap;font-size:13px}
+#paperDialog{margin:auto;width:min(420px,92vw);background:var(--panel);color:var(--ink);border:1px solid var(--edge);border-radius:10px;padding:22px}
+#paperDialog::backdrop{background:#0008}
+#paperForm{display:grid;gap:14px;font-size:14px;line-height:1.6}
+#paperForm input{display:block;width:100%;margin-top:6px;border:1px solid var(--edge);background:var(--bg);color:var(--ink);padding:10px;border-radius:5px}
+#paperSignal{color:var(--dim)}#paperError{color:var(--up)}
+#smart-panel-paper button:disabled,#paperConfirm:disabled{opacity:.5;cursor:default}
+@media(max-width:780px){.paper-stats,.paper-row{grid-template-columns:repeat(2,minmax(0,1fr))}.paper-row>:last-child{grid-column:1/-1}.paper-buy{font-size:12px}}

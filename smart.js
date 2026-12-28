@@ -399,8 +399,6 @@
   function renderResults() {
     $('#smartResultN').textContent = totalResults;
     $('#smartCount').textContent = totalResults ? '按综合分排序 · 显示前 ' + lastResults.length + ' 只' : '无入选';
-    var w = [];
-    try { w = JSON.parse(localStorage.getItem('anbei-watch') || '[]'); } catch (e) {}
     $('#smartResults').innerHTML = lastResults.map(function (r, i) {
       var x = r.x, I = x.i || {}, tags = [];
       if (x.r50 >= 95 && x.r120 >= 95 && x.r250 >= 95) tags.push('严格三线红');
@@ -416,7 +414,7 @@
         (window.WB_NODES ? '<div class="sr-node"><span class="ns ns-' + window.WB_NODES.state(x).tone + '">' +
           window.WB_NODES.state(x).label + '</span><span>' + window.WB_NODES.state(x).action + '</span></div>' : '') +
         (hits.length ? '<div class="match-line">命中：' + hits.join(' · ') + '</div>' : '') + '</div>' +
-        '<button class="sr-star' + (w.indexOf(x.c) >= 0 ? ' on' : '') + '" data-smart-star="' + x.c + '" title="加入/取消自选">★</button>' +
+        '<button class="link paper-buy" data-smart-star="' + x.c + '">模拟买入</button>' +
         '<div class="sr-score">' + r.score + '<small>分</small></div></div>';
     }).join('') || '<div class="empty-state" style="padding:40px 10px">当前条件无股票入选，试试放宽阈值或停用部分指标。</div>';
     $$('#smartResults .sr-card').forEach(function (c) {
@@ -425,8 +423,7 @@
     $$('#smartResults [data-smart-star]').forEach(function (b) {
       b.onclick = function (e) {
         e.stopPropagation();
-        if (window.AnbeiToggleWatch) window.AnbeiToggleWatch(b.dataset.smartStar);
-        b.classList.toggle('on');
+        window.Paper.open(b.dataset.smartStar);
       };
     });
     var line = $('#smartRuleLine');
@@ -477,9 +474,6 @@
     bindPresets();
     $('#smartUniverse').textContent = MARKET.length.toLocaleString();
     $('#runScan').onclick = runScan;
-    $('#addAllWatch').onclick = function () {
-      if (window.AnbeiAddWatch) window.AnbeiAddWatch(lastResults.map(function (r) { return r.x.c; }));
-    };
     var initCustom = currentMode === 'custom';
     $('.smart-layout').classList.toggle('custom-active', initCustom);
     $('#customBox').classList.toggle('show', initCustom);

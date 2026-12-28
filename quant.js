@@ -384,7 +384,7 @@ def handle_data(context, data):
     message('已导入 '+list.length+' 只当前标的。名单并非历史时点选股结果，请注意选择偏差。');
   }
   $('Picks').onclick=()=>setPool(window.AnbeiSmart?.candidates);
-  $('Watch').onclick=()=>{try{setPool(JSON.parse(localStorage.getItem('anbei-watch')||'[]'));}catch{message('读取自选失败。',true);}};
+  $('Watch').onclick=()=>setPool(window.Paper.codes());
   $('Members').onchange=async()=>{
     const file=$('Members').files[0],target=current;
     if(!file)return;

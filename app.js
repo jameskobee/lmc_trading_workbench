@@ -49,7 +49,7 @@
     $$('#smartTabs button').forEach(function (b) { b.classList.toggle('on', b.dataset.smartTab === target); });
     $$('.smart-panel').forEach(function (p) { p.classList.toggle('on', p.id === 'smart-panel-' + target); });
     if (target === 'picker') renderPicker();
-    if (target === 'watch') renderWatch();
+    if (target === 'paper') window.Paper?.render();
     if (window.WorkbenchPulse) window.WorkbenchPulse.activate(target);
     if (window.WorkbenchInsights) window.WorkbenchInsights.activate(target);
   }
@@ -77,7 +77,7 @@
       else goto(b.dataset.goto, b.dataset.smartTarget);
     };
   });
-  $$('#smartTabs button').forEach(function (b) { b.onclick = function () { switchSmartTab(b.dataset.smartTab); }; });
+  $$('#smartTabs button').forEach(function (b) { b.onclick = function () { goto('smart',b.dataset.smartTab); }; });
   $('#brand').onclick = function () { goto('home'); };
 
   // ---------- 工具模块 ----------
@@ -225,11 +225,11 @@
     if (s.vcp) tags.push('<span class="tag">VCP</span>');
     if (s.sectorRed >= 2) tags.push('<span class="tag rps">' + s.sector + '共振</span>');
     if (s.resist > 1) tags.push('<span class="tag">抗跌</span>');
-    var starred = isWatch(s.code);
+
     return '<div class="card" data-code="' + s.code + '">' +
       '<div class="card-top"><div><span class="card-name">' + s.name + '</span><span class="card-code">' + s.code.toUpperCase() + '</span></div>' +
       '<div style="display:flex;align-items:center;gap:8px"><span class="card-style">' + (s.style || '—') + '</span>' +
-      '<button class="star' + (starred ? ' on' : '') + '" data-star="' + s.code + '" title="自选">★</button></div></div>' +
+      '<button class="link paper-buy" data-star="' + s.code + '">模拟买入</button></div></div>' +
       '<div class="card-price"><span class="p">' + fmt(s.price) + '</span><span class="c ' + cls(s.change) + '">' + sign(s.change) + '%</span></div>' +
       sparkline(s, 300, 38, up).replace('class="spark"', 'class="spark spark-sm"') +
       '<div class="tags">' + tags.join('') + '</div>' +
@@ -245,7 +245,7 @@
       };
     });
     $$('[data-star]', root).forEach(function (b) {
-      b.onclick = function (e) { e.stopPropagation(); toggleWatch(b.dataset.star); };
+      b.onclick = function (e) { e.stopPropagation(); window.Paper.open(b.dataset.star); };
     });
   }
   function renderPicker() {
@@ -257,25 +257,6 @@
   }
   $('#searchInput').oninput = function (e) { state.q = e.target.value; renderPicker(); };
   $('#resetBtn').onclick = function () { state = { style: '全部', cond: '全部', sort: 'score', q: '' }; $('#searchInput').value = ''; refreshFilters(); renderPicker(); };
-
-  // ---------- 自选 ----------
-  function getWatch() { try { return JSON.parse(localStorage.getItem('anbei-watch') || '[]'); } catch (e) { return []; } }
-  function isWatch(code) { return getWatch().indexOf(code) >= 0; }
-  function toggleWatch(code) {
-    var w = getWatch(), i = w.indexOf(code);
-    if (i >= 0) w.splice(i, 1); else w.push(code);
-    try { localStorage.setItem('anbei-watch', JSON.stringify(w)); } catch (e) {}
-    renderWatch(); renderPicker(); renderHome();
-  }
-  function renderWatch() {
-    var w = getWatch();
-    $('#watchN').textContent = w.length + ' 只';
-    $('#watchTabN').textContent = w.length;
-    var list = w.map(lookupStock).filter(Boolean);
-    $('#watchGrid').innerHTML = list.map(cardHtml).join('');
-    bindCards($('#watchGrid'));
-    $('#watchEmpty').style.display = list.length ? 'none' : 'block';
-  }
 
   // ---------- 详情抽屉 ----------
   function openDetail(code) {
@@ -298,7 +279,7 @@
     delete $('#drawerContent').dataset.paint;
     $('#drawerContent').innerHTML =
       '<div class="dh-name">' + s.name + '<span class="dh-code">' + s.code.toUpperCase() + '</span> ' +
-      '<button class="star' + (isWatch(s.code) ? ' on' : '') + '" data-star="' + s.code + '" style="font-size:22px;vertical-align:middle">★</button></div>' +
+      '<button class="link paper-buy" data-star="' + s.code + '">模拟买入</button></div>' +
       '<div class="dh-price ' + cls(s.change) + '">' + fmt(s.price) + ' <span style="font-size:15px">' + sign(s.change) + '%</span></div>' +
       '<div class="dh-score"><b>' + s.score + '</b><span>综合分 · ' + (s.style || '—') + '</span></div>' +
       window.ScoreView.detail(code) +
@@ -319,7 +300,7 @@
     $('#drawer').setAttribute('aria-hidden', 'false');
     if (window.WorkbenchPlan) window.WorkbenchPlan.show(s, code);
     var star = $('#drawerContent [data-star]');
-    star.onclick = function () { toggleWatch(star.dataset.star); star.classList.toggle('on'); };
+    star.onclick = function () { closeDetail(); window.Paper.open(star.dataset.star); };
   }
   function closeDetail() { $('#drawer').classList.remove('open'); $('#drawer').setAttribute('aria-hidden', 'true'); }
   $$('[data-close]').forEach(function (b) { b.onclick = closeDetail; });
@@ -341,15 +322,6 @@
     };
   }
   window.AnbeiDetail = openDetail;
-  window.AnbeiToggleWatch = function (code) { toggleWatch(code); };
-  window.AnbeiAddWatch = function (codes) {
-    var w = getWatch();
-    codes.forEach(function (c) { if (w.indexOf(c) < 0) w.push(c); });
-    try { localStorage.setItem('anbei-watch', JSON.stringify(w)); } catch (e) {}
-    renderWatch();
-    goto('smart', 'watch');
-  };
-
   // ---------- 首页 ----------
   function renderBreadth() {
     var rows = (window.MARKET || []).filter(function (s) { return Number.isFinite(s.ch); });
@@ -405,7 +377,7 @@
   }
 
   // ---------- 启动 ----------
-  function renderAll() { renderIndexes(); renderPicker(); renderWatch(); renderHome(); }
+  function renderAll() { renderIndexes(); renderPicker(); renderHome(); }
   renderBreadth();
   buildFilters();
   renderAll();
@@ -417,7 +389,7 @@
     openDetail(hash.split('/')[1]);
   } else if (hash.indexOf('tool/') === 0) {
     openTool(hash.split('/')[1]);
-  } else if (['picker', 'model', 'case', 'watch', 'themes', 'sentiment', 'lhb', 'insights'].indexOf(hash) >= 0) {
-    goto('smart', hash);
+  } else if (['picker', 'model', 'paper', 'case', 'watch', 'themes', 'sentiment', 'lhb', 'insights'].indexOf(hash) >= 0) {
+    goto('smart', ['case','watch'].includes(hash)?'paper':hash);
   } else if (['home', 'smart', 'simulation', 'quant'].indexOf(hash) >= 0) goto(hash);
 })();

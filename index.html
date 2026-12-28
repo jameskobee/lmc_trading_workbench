@@ -63,7 +63,7 @@
         <div class="panel-head"><h3>选股工作区</h3><button class="link" data-goto="smart">智能选股 →</button></div>
         <div id="statRow"></div>
         <div class="routes">
-          <button data-goto="smart" data-smart-target="watch">我的自选</button>
+          <button data-goto="smart" data-smart-target="paper">模拟交易</button>
           <button data-goto="smart" data-smart-target="themes">题材库</button>
           <button data-goto="tool" data-tool="daily">智能分析</button>
           <button data-goto="tool" data-tool="pattern">诊断个股</button>
@@ -126,7 +126,7 @@
             <div id="qIndexRow" hidden><label>成分历史 CSV · 每行填写生效日,股票代码<input type="file" id="qMembers" accept=".csv,.txt"></label><small id="qFileInfo"></small></div>
             <button type="button" hidden class="link" id="qExample">插入选股函数示例</button>
             <div id="qManual"><label>股票代码或名称<textarea id="qPool" rows="2" spellcheck="false" required placeholder="输入代码或完整股票名，逗号分隔"></textarea></label>
-          <div class="q-pool-actions"><button type="button" id="qWatch" class="link">导入自选</button><button type="button" id="qPicks" class="link">导入当前选股结果</button></div></div>
+          <div class="q-pool-actions"><button type="button" id="qWatch" class="link">导入模拟持仓</button><button type="button" id="qPicks" class="link">导入当前选股结果</button></div></div>
           <p id="qPoolNote"></p>
           <div class="q-execute"><button id="qRun" class="btn-primary">▷　运行回测</button><button id="qBatch" class="btn-ghost sm" type="button" title="将所选交易日分为三段，每段独立运行">分三段对比</button></div>
           <button id="qStop" class="btn-ghost sm" type="button" hidden>停止运行</button>
@@ -155,8 +155,7 @@
       <button data-smart-tab="insights">独家标签</button>
       <button data-smart-tab="picker">精选股票池</button>
       <button data-smart-tab="model">模式规则</button>
-      <button data-smart-tab="case">复盘习题</button>
-      <button data-smart-tab="watch">我的自选 <span id="watchTabN">0</span></button>
+      <button data-smart-tab="paper">模拟交易</button>
     </div>
 
     <div class="smart-panel on" id="smart-panel-scan">
@@ -187,7 +186,7 @@
           <div class="panel-head"><h3>选股结果</h3><span class="muted" id="smartCount">—</span></div>
           <button class="link sim-cross" data-goto="quant">策略研究与回测 →</button>
           <div id="scoreGuide"></div>
-          <div class="result-bar"><span>共 <b id="smartResultN">0</b> 只入选</span><button class="link" id="addAllWatch">全部加入自选</button></div>
+          <div class="result-bar"><span>共 <b id="smartResultN">0</b> 只入选</span><button class="link" data-goto="smart" data-smart-target="paper">查看模拟账户 →</button></div>
           <div class="result-rule" id="smartRuleLine"></div>
           <div id="smartResults" class="smart-results"></div>
         </div>
@@ -350,14 +349,13 @@
       </div>
     </div>
 
-    <div class="smart-panel" id="smart-panel-case">
-      <div id="caseRoot"></div>
-    </div>
-
-    <div class="smart-panel" id="smart-panel-watch">
-      <div class="section-intro"><div><h3>我的自选</h3><p>本地保存，点击股票卡片上的 ☆ 收藏或取消</p></div><span class="badge" id="watchN">0 只</span></div>
-      <div id="watchGrid" class="stock-grid"></div>
-      <div id="watchEmpty" class="empty-state">还没有自选股。在模式选股或股票池中点亮 ☆ 收藏。</div>
+    <div class="smart-panel" id="smart-panel-paper">
+      <div class="section-intro"><div><h3>模拟账户</h3><p>初始 10 万元 · 本浏览器保存 · 不连接券商</p></div><button class="link" data-goto="smart" data-smart-target="scan">去选股 →</button></div>
+      <div id="paperStats" class="paper-stats"></div>
+      <section class="panel"><div class="panel-head"><h3>当前持仓</h3><span id="paperCount"></span></div><div id="paperHold"></div></section>
+      <section class="panel"><div class="panel-head"><h3>模拟成交流水</h3><button class="link" id="paperExport">导出记录</button></div><div id="paperLog"></div></section>
+      <p class="muted">练习规则 · 每笔按 100 股整数倍，买卖各收 0.1% 模拟成本，当日买入下个交易日才可卖。按报价直接模拟，未模拟排队和滑点。浮盈含买入费用，已实现盈亏含双边费用。</p>
+      <button id="paperReset" class="link">重置模拟账户</button>
     </div>
   </section>
 
@@ -412,7 +410,7 @@
 <script src="quant-catalog.js"></script><script src="candles.js"></script><script src="app.js"></script>
 <script src="modes.js"></script>
 <script src="nodes.js"></script>
-<script src="case-data.js"></script>
+
 <script src="smart.js"></script>
 <script src="pulse-data.js"></script>
 <script src="ths-snapshot.js"></script>
@@ -430,7 +428,14 @@
 <script src="quant-universe.js"></script>
 <script src="quant.js"></script>
 <script src="live.js"></script>
-<script src="case-view.js"></script>
+<dialog id="paperDialog"><form id="paperForm">
+<div class="panel-head"><h3 id="paperTitle"></h3><button type="button" class="link" id="paperCancel">取消</button></div>
+<p id="paperQuote"></p><p id="paperSignal"></p>
+<label>交易股数<input id="paperQty" type="number" step="100" min="100" required></label>
+<label>验证理由（可选）<input id="paperNote" maxlength="80" placeholder="例如，验证突破后能否延续"></label>
+<p id="paperAmount"></p><p id="paperError" role="alert"></p><button id="paperConfirm" class="btn-primary"></button>
+</form></dialog>
+<script src="paper.js"></script>
 <script defer src="https://cdn.jsdelivr.net/npm/@tencent-ai/workbuddy-cloud-sdk@dev/lib/index.global.js"></script>
 <script defer src="cloud-config.js"></script>
 <script defer src="ai.js"></script>
