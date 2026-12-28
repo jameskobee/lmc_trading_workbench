@@ -76,7 +76,7 @@
     try{
       const a=trade(read(),{code,sell,...now,name:x.n,qty:Number($('Qty').value),base:snap.day,score:x.sc,signal:WB_NODES.state(x).label,note:$('Note').value.trim()});
       localStorage.setItem(key,JSON.stringify(a));
-      dialog.close();window.__wbGoto('smart','paper');
+      dialog.close();document.getElementById('manualPractice').open=true;window.__wbGoto('smart','paper');document.getElementById('manualPractice').scrollIntoView();
     }catch(err){$('Error').textContent=err.message;}
   };
   $('Qty').oninput=update;$('Cancel').onclick=()=>dialog.close();

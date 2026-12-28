@@ -1,0 +1,1 @@
+window.AUTO_ACCOUNT=[{"day": "2026-12-28", "version": "彼岸评分前30 · 抗跌后领涨实验 1.0", "scoreVersion": "1.0.0", "cash": 10000000, "equity": 10000000, "position": null, "order": null, "reason": "等待弱市形成抗跌候选", "note": "没有待执行委托", "fill": null, "breadth": 0.35827482447342024, "benchmark": 3553.67, "basket": null, "count": 24}];

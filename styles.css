@@ -771,3 +771,5 @@ main{padding-top:22px;padding-bottom:24px}
 #paperSignal{color:var(--dim)}#paperError{color:var(--up)}
 #smart-panel-paper button:disabled,#paperConfirm:disabled{opacity:.5;cursor:default}
 @media(max-width:780px){.paper-stats,.paper-row{grid-template-columns:repeat(2,minmax(0,1fr))}.paper-row>:last-child{grid-column:1/-1}.paper-buy{font-size:12px}}
+
+#autoAccount p{margin:8px 0}#smart-panel-paper summary{cursor:pointer;color:var(--blue);padding:10px 0}#autoAccount .panel{padding:18px}#autoAccount .paper-row{margin-top:12px}
