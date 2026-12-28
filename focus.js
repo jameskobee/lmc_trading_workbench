@@ -48,12 +48,12 @@
         add(row,'span',fresh?q.price.toFixed(2)+' 元　'+pct(q.price/q.prev-1)+'　'+q.time.slice(8).match(/../g).join(':'):(state==='盘中'?'报价未核实，等待刷新':'暂无有效盘中报价'));
       }
     }
-    add(box,'small','抗跌后领涨 v1.0.0 · 全市场回测 '+f.start+' 至 '+f.day+'，收益 '+pct(f.net)+'，最大回撤 '+pct(f.dd)+'。未读取个人持仓。页面打开时每 30 秒尝试获取腾讯行情，节假日不顺延。');
+    add(box,'small','抗跌后领涨 v1.0.0 · 全市场回测 '+f.start+' 至 '+f.day+'，收益 '+pct(f.net)+'，最大回撤 '+pct(f.dd)+'。未读取个人持仓。页面打开时每 10 秒尝试获取腾讯行情，节假日不顺延。');
   }
   function tick(){
     if(document.hidden||!box.getClientRects().length)return;
     draw();
-    if(session(day,Date.now())!=='盘中'||Date.now()-last<30000)return;
+    if(session(day,Date.now())!=='盘中'||Date.now()-last<10000)return;
     last=Date.now();
     for(const x of focus)root.WorkbenchPlan.fetchLive(x.c,q=>{quotes.set(x.c,q);draw();});
   }

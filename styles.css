@@ -773,3 +773,17 @@ main{padding-top:22px;padding-bottom:24px}
 @media(max-width:780px){.paper-stats,.paper-row{grid-template-columns:repeat(2,minmax(0,1fr))}.paper-row>:last-child{grid-column:1/-1}.paper-buy{font-size:12px}}
 
 #autoAccount p{margin:8px 0}#smart-panel-paper summary{cursor:pointer;color:var(--blue);padding:10px 0}#autoAccount .panel{padding:18px}#autoAccount .paper-row{margin-top:12px}
+
+#brand small{color:var(--blue);font-size:11px}
+#duel p,#duel small,.duel-progress,.duel-metrics{color:var(--dim);font-size:13px}
+#duel p{margin:7px 0}
+.duel-grid{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+.duel-grid .panel{padding:18px;border-top:2px solid var(--blue)}
+.duel-grid .panel+ .panel{border-top-color:var(--cyan)}
+.duel-value{display:block;font:600 26px var(--num);margin:12px 0}
+.duel-metrics{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;border-block:1px solid var(--edge);padding:12px 0;margin-bottom:12px}
+.duel-metrics b{display:block;color:var(--ink);font-size:15px}
+.duel-progress{display:flex;align-items:center;gap:12px;margin-top:14px}
+.duel-progress progress{flex:1;min-width:25px;accent-color:var(--blue);height:7px}
+#duel>.panel{padding:18px}
+@media(max-width:860px){.duel-grid{grid-template-columns:1fr;gap:0}.duel-metrics{grid-template-columns:1fr 1fr}#duel .panel-head{flex-wrap:wrap}}

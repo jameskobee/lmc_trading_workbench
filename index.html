@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="color-scheme" content="dark light">
-<title>交易工作台 V6.0 · Trading Workbench</title>
+<title>交易工作台 V7.0 · Trading Workbench</title>
 <script>try{var t=localStorage.getItem('anbei-theme');if(!t)t='dark';document.documentElement.setAttribute('data-theme',t);}catch(e){document.documentElement.setAttribute('data-theme','dark');}</script>
 <link rel="stylesheet" href="styles.css">
 <link rel="stylesheet" href="score-view.css">
@@ -16,7 +16,7 @@
 <header class="topbar">
   <button id="brand" aria-label="首页">
     <svg viewBox="0 0 36 36" fill="none" stroke="currentColor" stroke-width="4.2" stroke-linecap="round"><path d="M4 23 14 6M9 30 23 6M18 30 32 6M27 30 33 20"/></svg>
-    <b>工作台</b>
+    <b>工作台 <small>V7</small></b>
   </button>
   <nav id="nav" aria-label="主导航">
     <button data-k="home" class="on">首页</button>
@@ -38,7 +38,7 @@
 </header>
 
 <main>
-  <div class="live-strip"><span id="liveStatus">正在核验行情…</span><button class="link" id="liveRefresh">刷新报价</button><details><summary>估分说明</summary><p>盘中每 30 秒尝试更新当前可见股票。超过 90 秒未核实则回退到收盘快照。估分按最新价重算趋势、新高和价格风险，其他因子沿用收盘值。选股排序、历史和回测使用正式分。缺行情、昨收不符或日线不足时只显示正式分。</p></details></div>
+  <div class="live-strip"><span id="liveStatus">正在核验行情…</span><button class="link" id="liveRefresh">刷新报价</button><details><summary>估分说明</summary><p>盘中每 10 秒尝试更新当前可见股票。超过 90 秒未核实则回退到收盘快照。估分按最新价重算趋势、新高和价格风险，其他因子沿用收盘值。选股排序、历史和回测使用正式分。缺行情、昨收不符或日线不足时只显示正式分。</p></details></div>
   <section class="view on" id="view-home">
     <div class="overview-head">
       <h1>市场概览</h1>
@@ -350,7 +350,8 @@
     </div>
 
     <div class="smart-panel" id="smart-panel-paper">
-      <div id="autoAccount"></div>
+      <div id="duel"></div>
+      <details class="v7-detail"><summary>A 账户 · 日线计划与选股验证</summary><div id="autoAccount"></div></details>
       <details id="manualPractice"><summary>手动练习账户 · 独立记录</summary>
       <div class="section-intro"><div><h3>手动练习</h3><p>初始 10 万元 · 本浏览器保存 · 不连接券商</p></div><button class="link" data-goto="smart" data-smart-target="scan">去选股 →</button></div>
       <div id="paperStats" class="paper-stats"></div>
@@ -438,6 +439,8 @@
 <p id="paperAmount"></p><p id="paperError" role="alert"></p><button id="paperConfirm" class="btn-primary"></button>
 </form></dialog>
 <script src="auto-data.js"></script>
+<script src="intraday-data.js"></script>
+<script src="duel.js"></script>
 <script src="auto-view.js"></script>
 <script src="paper.js"></script>
 <script defer src="https://cdn.jsdelivr.net/npm/@tencent-ai/workbuddy-cloud-sdk@dev/lib/index.global.js"></script>

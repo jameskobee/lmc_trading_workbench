@@ -114,7 +114,7 @@
     paint();
     const now=Date.now();
     if(now<busy||phase(now)==='休市'||phase(now)==='午休'||day(now)<=base)return;
-    const codes=[...new Set([...(window.Paper?.visible()||[]),...nodes().filter(el=>{const r=el.getBoundingClientRect();return r.top<innerHeight+100&&r.bottom>-100;}).map(el=>el.dataset.code)])].filter(c=>force||now-(seen.get(c)||0)>=30000).slice(0,40);
+    const codes=[...new Set([...(window.Paper?.visible()||[]),...nodes().filter(el=>{const r=el.getBoundingClientRect();return r.top<innerHeight+100&&r.bottom>-100;}).map(el=>el.dataset.code)])].filter(c=>force||now-(seen.get(c)||0)>=10000).slice(0,40);
     if(!codes.length)return;
     busy=now+1500;codes.forEach(c=>seen.set(c,now));request(codes);
   }

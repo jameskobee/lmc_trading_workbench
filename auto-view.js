@@ -11,7 +11,7 @@
   };
   const box=document.getElementById('autoAccount');
   const header=make(box,'div','','panel-head');
-  make(header,'h3','自动模拟账户');
+  make(header,'h3','A 账户 · 日线');
   make(header,'span',r.day+' 收盘 · 虚拟资金','muted');
   const stats=make(box,'div','','paper-stats');
   for(const [k,v] of [['总资产',money(r.equity)],['可用资金',money(r.cash)],['累计收益',pct(r.equity/10000000-1)],['同期上证',pct(r.benchmark/rows[0].benchmark-1)],['已平仓',closed.length+' 笔']])
