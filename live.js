@@ -28,6 +28,9 @@
   }
   if(typeof module!=='undefined'){module.exports={fresh,estimate,phase};return;}
   const cat=window.Q_CATALOG,base=cat.dates.at(-1),market=new Map(MARKET.map(x=>[x.c,x]));
+  const next=new Date(base+'T00:00:00Z');
+  do{next.setUTCDate(next.getUTCDate()+1);}while([0,6].includes(next.getUTCDay()));
+  const expected=next.toISOString().slice(0,10);
   const data=new Map(),shards=new Map(),bar=document.getElementById('liveStatus');
   function history(code){
     const id=cat.codes[code];
@@ -48,7 +51,7 @@
         if(!ok||p[2]!==code.slice(2)||!fresh(p[30],Date.now())||!(+p[3]>0&&+p[4]>0))continue;
         const q={price:+p[3],prev:+p[4],open:+p[5],high:+p[33],low:+p[34],pct:(p[3]/p[4]-1)*100,time:p[30],turnover:+p[38],volRatio:+p[49],amount:+p[37]};
         data.set(code,q);
-        if(day(Date.now())>base&&base===WB_SCORES.history.at(-1).day&&WB_SCORES.version==='1.0.0'){
+        if(day(Date.now())===expected&&base===WB_SCORES.history.at(-1).day&&WB_SCORES.version==='1.0.0'){
           history(code).then(part=>{
             if(part&&data.get(code)===q){
               const x=market.get(code),parts=WB_SCORES.parts[code]?.slice();
@@ -89,7 +92,7 @@
       }else if(el.id==='drawerContent'){
         const h=find('.dh-price');h.className='dh-price '+tone;h.firstChild.nodeValue=price+' ';h.querySelector('span').textContent=pct+' · '+stamp;
         find('.dh-score b').textContent=score;
-        find('.dh-score span').textContent=q?.score!=null?'盘中估分 · 下方为收盘分解':'收盘分 · '+base;
+        find('.dh-score span').textContent=q?.score!=null?'盘中估分 · 下方为收盘分解':'收盘分 · '+(WB_SCORES.history.at(-1).stale?.[code]||base);
         const plan=window.WorkbenchPlan;
         if(plan.state.code===code){plan.state.live=q;plan.render();}
       }else{
