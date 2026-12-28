@@ -38,6 +38,7 @@
 </header>
 
 <main>
+  <div class="live-strip"><span id="liveStatus">正在核验行情…</span><button class="link" id="liveRefresh">刷新报价</button><details><summary>估分说明</summary><p>盘中每 30 秒尝试更新当前可见股票。超过 90 秒未核实则回退到收盘快照。估分按最新价重算趋势、新高和价格风险，其他因子沿用收盘值。选股排序、历史和回测使用正式分。缺行情、昨收不符或日线不足时只显示正式分。</p></details></div>
   <section class="view on" id="view-home">
     <div class="overview-head">
       <h1>市场概览</h1>
@@ -428,6 +429,7 @@
 <script src="quant-pools.js"></script>
 <script src="quant-universe.js"></script>
 <script src="quant.js"></script>
+<script src="live.js"></script>
 <script src="case-view.js"></script>
 <script defer src="https://cdn.jsdelivr.net/npm/@tencent-ai/workbuddy-cloud-sdk@dev/lib/index.global.js"></script>
 <script defer src="cloud-config.js"></script>

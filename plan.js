@@ -171,7 +171,7 @@
   function show(s, code) {
     state.code = code; state.s = s; state.mode = defaultMode(); state.live = null;
     render();
-    fetchLive(code, function (v) { state.live = v; state.liveState = v ? '已连接' : '快照'; if (state.code === code) render(); });
+    window.dispatchEvent(new Event('stock-open'));
   }
   window.WorkbenchPlan = { fetchLive: fetchLive, show: show, render: render, state: state };
 })();

@@ -294,6 +294,8 @@
     bars = bars.map(function (b) {
       return '<div class="dbar"><span class="lbl">' + b.n + '</span><span class="track"><i style="width:' + Math.min(100, b.v / b.m * 100) + '%"></i></span><span class="val">' + b.v + '</span></div>';
     }).join('');
+    $('#drawerContent').dataset.code=code;
+    delete $('#drawerContent').dataset.paint;
     $('#drawerContent').innerHTML =
       '<div class="dh-name">' + s.name + '<span class="dh-code">' + s.code.toUpperCase() + '</span> ' +
       '<button class="star' + (isWatch(s.code) ? ' on' : '') + '" data-star="' + s.code + '" style="font-size:22px;vertical-align:middle">★</button></div>' +
