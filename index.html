@@ -10,6 +10,7 @@
 <link rel="stylesheet" href="score-view.css">
 <link rel="stylesheet" href="simulation.css">
 <link rel="stylesheet" href="quant.css">
+<link rel="stylesheet" href="parameter.css">
 </head>
 <body>
 
@@ -21,6 +22,7 @@
   <nav id="nav" aria-label="主导航">
     <button data-k="home" class="on">首页</button>
     <button data-k="quant">策略研究</button>
+    <button data-k="lab">参数研究</button>
     <button data-k="tool" data-tool="cockpit">市场看板</button>
     <button data-k="tool" data-tool="tracker">国家队跟踪</button>
     <button data-k="tool" data-tool="jin10">金十增强</button>
@@ -72,7 +74,18 @@
     </div>
   </section>
 
+  <section class="view" id="view-lab">
+    <div class="labhead"><h2>抗跌后领涨 · 参数研究</h2><select id="labDay" aria-label="复盘日期"></select></div>
+    <div id="labCase"></div>
+    <div class="labhead"><h3>开仓规则对照</h3><select id="labPeriod" aria-label="研究区间"><option>全部 30 日</option><option>前 20 日</option><option>独立验证 · 后 10 日</option></select></div>
+    <div id="labTable"></div>
+    <details open><summary>60% 从哪里来？</summary>
+    <p>南京路彼岸的语料提供了观察思路。弱市看抗跌，回暖看谁转强，也有领涨后走弱的反例。未找到作者指定 60% 的依据。前 30、40%、60% 和情绪权重都是本项目的实验设定，尚未证明最优。</p>
+    <p>昨日上涨占比 ≤ 40% 且平均涨跌幅为负时，从昨日评分前 30 中标记跑赢市场均值的股票。今天还须上涨且无风险标记。这样可观察同一只股票能否连续表现出相对强势。</p>
+    <p>模拟初始 10 万元，单仓用现金的 20%，次日开盘尝试成交，单边费用 0.1%。跌破五日线或下跌且弱于市场均值时登记退出。缺行情或全天单一价格不成交。仅作研究，不改变 A、B 账户。</p></details>
+  </section>
   <section class="view" id="view-quant">
+    <button class="link" data-goto="lab">比较回暖门槛与选股顺序 →</button>
     <div class="q-heading">
       <h2>策略研究</h2>
       <select id="qLibrary" aria-label="我的策略"></select>
@@ -351,6 +364,7 @@
 
     <div class="smart-panel" id="smart-panel-paper">
       <div id="duel"></div>
+      <button class="link" data-goto="lab">为什么是 60%？查看参数研究 →</button>
       <details class="v7-detail"><summary>A 账户 · 日线计划与选股验证</summary><div id="autoAccount"></div></details>
       <details id="manualPractice"><summary>手动练习账户 · 独立记录</summary>
       <div class="section-intro"><div><h3>手动练习</h3><p>初始 10 万元 · 本浏览器保存 · 不连接券商</p></div><button class="link" data-goto="smart" data-smart-target="scan">去选股 →</button></div>
@@ -443,6 +457,8 @@
 <script src="duel.js"></script>
 <script src="auto-view.js"></script>
 <script src="paper.js"></script>
+<script src="parameter-data.js"></script>
+<script src="parameter.js"></script>
 <script defer src="https://cdn.jsdelivr.net/npm/@tencent-ai/workbuddy-cloud-sdk@dev/lib/index.global.js"></script>
 <script defer src="cloud-config.js"></script>
 <script defer src="ai.js"></script>

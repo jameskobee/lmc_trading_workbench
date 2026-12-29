@@ -1,0 +1,14 @@
+#view-lab{max-width:880px;margin:auto;line-height:1.65;font-variant-numeric:tabular-nums}
+#view-lab article,#view-lab details,#labTable{background:var(--panel);padding:clamp(12px,3vw,24px);border:1px solid var(--edge);border-radius:10px;margin:12px 0}
+.labhead,.lrow{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
+.labhead{margin-top:24px}.labhead select{border:1px solid var(--edge);border-radius:6px;color:var(--ink);background:var(--panel);padding:8px}
+#view-lab p{color:var(--dim);font-size:14px;margin:12px 0}
+#view-lab summary{cursor:pointer;font-weight:600}
+#view-lab table{width:100%;table-layout:fixed;min-width:0}
+#view-lab :is(th,td){text-align:right;white-space:normal;padding:10px 3px;border-bottom:1px solid var(--edge)}
+#view-lab th:first-child{text-align:left;width:24%}
+#view-lab .base{background:var(--panel2);color:var(--blue)}
+.lrow{padding:8px 0;border-bottom:1px solid var(--edge)}
+.lrow>*{flex:1}.lrow>*:last-child{text-align:right;flex:1.4}
+.lrow progress{width:24%;accent-color:var(--blue)}
+@media(max-width:560px){#view-lab :is(th,td),.lrow{font-size:12px}#view-lab h2{font-size:18px}}

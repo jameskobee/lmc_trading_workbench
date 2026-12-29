@@ -391,5 +391,5 @@
     openTool(hash.split('/')[1]);
   } else if (['picker', 'model', 'paper', 'case', 'watch', 'themes', 'sentiment', 'lhb', 'insights'].indexOf(hash) >= 0) {
     goto('smart', ['case','watch'].includes(hash)?'paper':hash);
-  } else if (['home', 'smart', 'simulation', 'quant'].indexOf(hash) >= 0) goto(hash);
+  } else if (['home', 'smart', 'simulation', 'quant', 'lab'].indexOf(hash) >= 0) goto(hash);
 })();
