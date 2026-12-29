@@ -431,7 +431,8 @@ def handle_data(context, data):
     const pick=authors.length>1?'<select id="qAuthor" aria-label="研究作者">'+options(authors.map(x=>x.name),i)+'</select>':'<b>'+esc(a.name)+'</b>';
     const info='<p>'+esc(a.start)+' 至 '+esc(a.latest)+' · 时间线 '+a.posts+' 条，作者评论 '+a.comments+' 条。按日去重，排除转引。'+
       (a.targets?'已核对 '+a.checked+' / '+a.targets+' 个有回复的帖子。':'历史评论覆盖不全。')+
-      ' 语料版本 '+esc(a.digest)+(a.pending||a.removed?' · 待复核新增 '+a.pending+' / 移除 '+a.removed:'')+'</p>';
+      ' 语料版本 '+esc(a.digest)+(a.pending||a.removed?' · 待复核新增 '+a.pending+' / 移除 '+a.removed:'')+'</p>'+
+      (a.publicSummary?'<p>'+esc(a.publicSummary)+'</p>':'');
     const version=a.versions.length>1?'<select id="qRevision" aria-label="策略版本">'+options(a.versions.map(x=>'v'+x.version),j)+'</select>':v?'v'+esc(v.version):'';
     $('Authors').innerHTML='<div class="qa-row"><span>作者研究</span>'+pick+'<span>去重 '+a.total+' 条</span>'+
       (v?'<strong>'+esc(v.name)+'</strong>'+version+'<button id="qAdopt" class="btn-ghost sm">创建策略副本</button>':'尚无已审核策略')+'</div>'+
