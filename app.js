@@ -40,7 +40,14 @@
   $('#themeBtn').onclick = function () { setTheme(currentTheme() === 'light' ? 'dark' : 'light', true); };
   var frame = $('#toolFrame');
   if (frame) frame.addEventListener('load', function () { syncFrameTheme(currentTheme()); });
-  $('#refreshBtn').onclick = function () { loadIndexes(true); };
+  $('#refreshBtn').onclick = function () {
+    loadIndexes(true);
+    refreshTool();
+  };
+  function refreshTool() {
+    const frame = $('#toolFrame');
+    if (frame?.getClientRects().length) frame.contentWindow.postMessage({type:'wb-refresh'}, location.origin === 'null' ? '*' : location.origin);
+  }
 
   // ---------- 导航 ----------
   function switchSmartTab(k) {
@@ -106,8 +113,10 @@
     currentTool = id;
     var t = TOOLS.filter(function (x) { return x.id === id; })[0] || TOOLS[0];
     var src = 'modules/' + t.id + '.html';
-    if ($('#toolFrame').getAttribute('src') !== src) $('#toolFrame').src = src;
+    const reused = $('#toolFrame').getAttribute('src') === src;
+    if (!reused) $('#toolFrame').src = src;
     $$('.view').forEach(function (v) { v.classList.toggle('on', v.id === 'view-tool'); });
+    if (reused) refreshTool();
     $$('#nav button').forEach(function (b) { b.classList.toggle('on', b.dataset.k === 'tool' && b.dataset.tool === t.id); });
     window.scrollTo({ top: 0, behavior: 'auto' });
     var hash = '#tool/' + t.id;

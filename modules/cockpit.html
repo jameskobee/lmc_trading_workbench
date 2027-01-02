@@ -795,7 +795,8 @@ html[data-theme="dark"] .btn,html[data-theme="dark"] .next,html[data-theme="dark
 @media(prefers-reduced-motion:reduce){.btn,.next,.wb-pill,.quiet,.more,.chip,[role="tab"]{transition:none!important}}
 /* 原模块标题行隐藏，避免双标题（信息副行保留） */
 .masthead,.topbar{display:none!important}
-</style></head>
+</style><script src="live-refresh.js"></script>
+</head>
   <style>html:root[data-theme=light]{
  --paper:#f2f5fa;--face:#fff;--shade:#f3f6fa;--hint:#eaf2ff;--edge:#192e5014;--primary:#152238;--second:#65758e;--soft:#6b7990;--action:#195ed0;--float:0 5px 18px #263c5b06,0 1px 2px #263c5b06;
  --up:#d63841!important;--down:#008360!important}
@@ -1084,7 +1085,7 @@ html:root[data-theme] .read[aria-pressed=false]{box-shadow:none!important;backgr
     </main>
 
     <footer>
-      本页数据为最近一次抓取的快照（抓取时间见顶栏状态），来源：腾讯行情（指数 / 分时 / 商品 / 自选 / 产业链）、新浪财经（板块热点 / 涨幅榜）、华尔街见闻（快讯）、Coinbase（BTC）、FRED（美债收益率，数据日期见面板）。打开后页面会继续尝试实时刷新，连通后自动切换为实时数据并覆盖快照；东方财富资金流（板块资金流 / 主力资金流）为快照数据，打开后继续尝试实时刷新。快照不填充演示数字。本页不构成投资建议。<br />
+      页面先显示快照，再分别请求腾讯行情、华尔街见闻、新浪板块、东方财富榜单、Binance 和 FRED。获取时间只表示请求成功，休市、延迟及部分接口不可用时请核对各项数据日期。本页不构成投资建议。<br />
       子页 /ai（AI 观察）、/goods（商品价格）、/gold（黄金观察）、/fin（财报窗口）未包含在本页中；原项目中 AI 面板等功能需要自备 API key（OpenRouter / Artificial Analysis / i问财）。<br />
       复刻自开源项目 <a href="https://github.com/theBigGavin/marketingdashboard" target="_blank" rel="noopener">theBigGavin/marketingdashboard</a>（MIT License）。
     </footer>
@@ -1185,14 +1186,14 @@ html:root[data-theme] .read[aria-pressed=false]{box-shadow:none!important;backgr
       el.appendChild(div);
     }
     function fetchText(url){
-      return fetch(url, {cache:'no-store'}).then(function(r){ if(!r.ok) throw new Error('HTTP '+r.status); return r.text(); });
+      return WBRefresh.request(url, {cache:'no-store'}).then(function(r){ if(!r.ok) throw new Error('HTTP '+r.status); return r.text(); });
     }
     function fetchGBK(url){
-      return fetch(url, {cache:'no-store'}).then(function(r){ if(!r.ok) throw new Error('HTTP '+r.status); return r.arrayBuffer(); })
+      return WBRefresh.request(url, {cache:'no-store'}).then(function(r){ if(!r.ok) throw new Error('HTTP '+r.status); return r.arrayBuffer(); })
         .then(function(buf){ return new TextDecoder('gbk').decode(buf); });
     }
     function fetchJSON(url){
-      return fetch(url, {cache:'no-store'}).then(function(r){ if(!r.ok) throw new Error('HTTP '+r.status); return r.json(); });
+      return WBRefresh.request(url, {cache:'no-store'}).then(function(r){ if(!r.ok) throw new Error('HTTP '+r.status); return r.json(); });
     }
 
     /* ================= 腾讯行情解析 ================= */
@@ -1201,7 +1202,15 @@ html:root[data-theme] .read[aria-pressed=false]{box-shadow:none!important;backgr
     /* 快照状态：snapOn=已渲染构建快照；liveOn=实时行情已连通；snapPanels=已由快照渲染的面板（实时失败时不覆盖） */
     var snapOn = false, liveOn = false, snapPanels = {};
     var snapMinute = (typeof SNAPSHOT!=='undefined' && SNAPSHOT.minute) || {};
-    function updText(){ return (snapOn && !liveOn) ? ('快照 '+(SNAPSHOT.tsShort||'')) : ('更新 '+nowTime()); }
+    var quoteAt='';
+    function updText(codes){
+      const stamps=codes.map(code=>quotes[code]?.received).filter(Boolean);
+      return stamps.length ? '获取 '+stamps.length+'/'+codes.length+' · '+stamps.sort().at(-1) : '快照 '+SNAPSHOT.ts;
+    }
+    function quoteStamp(q){
+      if(!q)return '';
+      return q.received?(fmtIdxTime(q.time)||q.received):'快照 '+SNAPSHOT.ts.slice(5,10);
+    }
     function parseQuoteLine(code, raw){
       var isFx = code.indexOf('wh')===0;
       var isFut = code.indexOf('hf_')===0 || code.indexOf('nf_')===0;
@@ -1250,9 +1259,9 @@ html:root[data-theme] .read[aria-pressed=false]{box-shadow:none!important;backgr
             var m = lines[j].match(/v_([A-Za-z0-9_]+)="([^"]*)"/);
             if(!m) continue;
             var q = parseQuoteLine(m[1], m[2]);
-            if(q && (q.price!=null || q.name)){
+            if(q && q.price!=null){
               if(quotes[m[1]] && quotes[m[1]].price!=null) prevPrices[m[1]] = quotes[m[1]].price;
-              quotes[m[1]] = q; got++;
+              q.received=nowTime(); quotes[m[1]] = q; got++;
             }
           }
         }).catch(function(){ /* 单批失败不影响其他批次 */ });
@@ -1346,7 +1355,7 @@ html:root[data-theme] .read[aria-pressed=false]{box-shadow:none!important;backgr
         var q = quotes[x.code];
         var pr = q&&q.price!=null ? fmt(q.price) : '--';
         var pc = q ? fmtPct(q.pct) : '--';
-        var tm = fmtIdxTime(q&&q.time);
+        var tm = quoteStamp(q);
         return '<button type="button" class="idx-row'+(x.code===curIndex?' on':'')+'" data-code="'+x.code+'">'
           + '<span class="nm">'+esc(x.name)+'</span>'
           + '<span class="pr num '+cls(q?q.pct:null)+' '+flashCls(x.code)+'">'+pr+'</span>'
@@ -1364,7 +1373,7 @@ html:root[data-theme] .read[aria-pressed=false]{box-shadow:none!important;backgr
           if(r.left<box.left||r.right>box.right||r.top<box.top||r.bottom>box.bottom)sel.scrollIntoView({block:'nearest',inline:'nearest',behavior:matchMedia('(prefers-reduced-motion:reduce)').matches?'instant':'smooth'}); }
         });
       }
-      $('idxUpd').textContent = updText();
+      $('idxUpd').textContent = updText(INDICES.map(x=>x.code));
       renderChartHead();
     }
     function renderChartHead(){
@@ -1397,18 +1406,22 @@ html:root[data-theme] .read[aria-pressed=false]{box-shadow:none!important;backgr
     var minuteSerial=0,inspectX=null;
     function loadMinute(){
       var ticket=++minuteSerial;
-      if(!minuteData){inspectX=null;useSnapMinute();drawMinute()}
-      fetchJSON('https://ifzq.gtimg.cn/appstock/app/minute/query?code='+curIndex).then(function(j){
+      if(!minuteData){inspectX=null;useSnapMinute();WBRefresh.note('minuteChart',minuteData?'分时快照 '+SNAPSHOT.ts:'分时加载中');drawMinute()}
+      return fetchJSON('https://ifzq.gtimg.cn/appstock/app/minute/query?code='+curIndex).then(function(j){
         if(ticket!==minuteSerial)return;var d = j && j.data && j.data[curIndex] && j.data[curIndex].data;
-        if(!d || !d.data) { if(!useSnapMinute()) minuteData = null; drawMinute(); return; }
+        if(!d || !d.data) throw Error('empty');
         var pts = [];
         for(var i=0;i<d.data.length;i++){
           var p = String(d.data[i]).split(' ');
           if(p.length>=2 && num(p[1])!=null) pts.push({t:p[0], p:num(p[1])});
         }
-        minuteData = {points:pts, prec:num(d.prec)};
+        if(!pts.length)throw Error('empty');
+        const stamp=(d.date||'')+' '+pts.at(-1).t.replace(/^(..)(..)$/, '$1:$2');
+        if(minuteData?.stamp>stamp)throw Error('stale');
+        minuteData = {points:pts, prec:num(d.prec),stamp};
+        WBRefresh.note('minuteChart','腾讯分时 · '+stamp);
         drawMinute();
-      }).catch(function(){ if(ticket!==minuteSerial)return;if(!useSnapMinute()) minuteData = null; drawMinute(); });
+      }).catch(function(){ if(ticket!==minuteSerial)return;WBRefresh.note('minuteChart','分时更新失败 · '+(minuteData?.stamp || (minuteData?'快照 '+SNAPSHOT.ts:'暂无数据'))); });
     }
     function drawMinute(){
       var cv = $('minuteChart'); if(!cv) return;
@@ -1488,6 +1501,8 @@ html:root[data-theme] .read[aria-pressed=false]{box-shadow:none!important;backgr
     var secType = '01', secOrder = '0';
     function loadSectors(){
       var el = $('sectorList');
+      const key=secType==='02'?'concept':'industry';
+      WBRefresh.note('sectorList',(sectorAt[key]||'快照 '+SNAPSHOT.ts)+(sectorError[key]?' · 更新失败':''));
       var data = (typeof SNAPSHOT!=='undefined' && SNAPSHOT.sectors && (secType==='02' ? SNAPSHOT.sectors.concept : SNAPSHOT.sectors.industry)) || null;
       if(!data){ stateMsg(el, '板块快照暂缺', null); return; }
       var arr = secOrder==='0' ? data.gain : data.loss;
@@ -1509,30 +1524,39 @@ html:root[data-theme] .read[aria-pressed=false]{box-shadow:none!important;backgr
       }
       snapPanels.sectors = true;
     }
-    /* 概念板块实时刷新：新浪接口返回 var 赋值，用 script 标签跨域加载，失败保留快照 */
-    function refreshConceptLive(){
-      try{
-        var sc=document.createElement('script');
-        sc.src='https://vip.stock.finance.sina.com.cn/q/view/newFLJK.php?param=class&_t='+Date.now();
+    const sectorAt={}, sectorError={};
+    function sectorTask(param,key){
+      return () => new Promise(resolve=>{
+        const sc=document.createElement('script'), prop='S_Finance_bankuai_'+param;
+        window[prop]=null;
+        sc.charset='gbk';
+        sc.src='https://vip.stock.finance.sina.com.cn/q/view/newFLJK.php?param='+param+'&_t='+Date.now();
+        const timer=setTimeout(done,9000);
+        function done(){
+          clearTimeout(timer);
+          sc.onload=sc.onerror=null;
+          sc.remove();
+          resolve();
+          if((secType==='02'?'concept':'industry')===key) loadSectors();
+        }
+        sectorError[key]=true;
+        sc.onerror=done;
         sc.onload=function(){
           try{
-            var d=window.S_Finance_bankuai_class; if(!d) return;
+            const d=window[prop]; if(!d)return;
             var rows=[];
             Object.keys(d).forEach(function(k){ var p=String(d[k]).split(','); if(p.length<13) return;
-              rows.push({name:p[1],price:parseFloat(p[3]),pct:parseFloat(p[5]),amount:parseFloat(p[7]),leader:p[12],leaderPct:parseFloat(p[9])}); });
+              if(!Number.isFinite(parseFloat(p[5])))return; rows.push({name:p[1],price:parseFloat(p[3]),pct:parseFloat(p[5]),amount:parseFloat(p[7]),leader:p[12],leaderPct:parseFloat(p[9])}); });
             if(!rows.length) return;
             rows.sort(function(a,b){return b.pct-a.pct;});
-            SNAPSHOT.sectors.concept={gain:rows.slice(0,30),loss:rows.slice().sort(function(a,b){return a.pct-b.pct;}).slice(0,30)};
-            if(secType==='02') loadSectors();
-          }catch(e){}
-          sc.remove();
+            SNAPSHOT.sectors[key]={gain:rows.slice(0,30),loss:rows.slice().sort(function(a,b){return a.pct-b.pct;}).slice(0,30)};
+            sectorAt[key]='新浪 · 获取 '+nowTime();
+            sectorError[key]=false;
+          } finally {done();}
         };
-        sc.onerror=function(){ sc.remove(); };
         document.head.appendChild(sc);
-      }catch(e){}
+      });
     }
-    refreshConceptLive();
-    setInterval(refreshConceptLive, 120000);
     function bindSeg(btnId, fn){
       $(btnId).addEventListener('click', function(){ fn(); loadSectors(); });
     }
@@ -1553,16 +1577,27 @@ html:root[data-theme] .read[aria-pressed=false]{box-shadow:none!important;backgr
     }
     function loadNews(){
       var el = $('newsList');
-      fetchJSON('https://api-one-wscn.awtmt.com/apiv1/content/lives?channel=global-channel&limit=50').then(function(j){
-        var items = (j && j.data && j.data.items) || [];
-        if(!items.length){ stateMsg(el, '暂无快讯', loadNews); return; }
+      let source='华尔街见闻';
+      return fetchJSON('https://api-one-wscn.awtmt.com/apiv1/content/lives?channel=global-channel&limit=50').then(j=>{
+        if(!j?.data?.items?.[0]?.display_time)throw Error('empty');
+        return j.data.items;
+      }).catch(async()=>{
+        source='东方财富';
+        const j=await fetchJSON('https://np-weblist.eastmoney.com/comm/web/getFastNewsList?client=web&biz=web_724&fastColumn=102&sortEnd=&pageSize=30&req_trace=wb');
+        return j.data.fastNewsList.map(x=>({title:x.title||x.summary,display_time:Date.parse(x.showTime.replace(' ','T')+'+08:00')/1000}));
+      }).then(items=>{
+        if(!items[0]?.display_time || items[0].display_time < Number(el.dataset.unix||0))throw Error('stale');
+        el.dataset.unix=items[0].display_time;
+        const stamp=new Date(items[0].display_time*1000).toLocaleString('zh-CN',{timeZone:'Asia/Shanghai'});
+        WBRefresh.note('newsList',source+' · 最新 '+stamp);
+        el.dataset.latest=stamp;
         el.innerHTML = items.map(function(it){
           var t = it.display_time ? new Date(it.display_time*1000) : null;
           var ts = t ? shHM(t.getTime()) : '';
           var txt = it.title || it.content_text || '';
           return '<div class="news-item"><div class="tm num">'+esc(ts)+'</div><div class="tx">'+highlightNews(txt)+'</div></div>';
         }).join('');
-      }).catch(function(){ if(snapPanels.news) return; stateMsg(el, '快讯接口未连通', loadNews); });
+      }).catch(function(){ WBRefresh.note('newsList','更新失败 · '+(el.dataset.latest||'快照 '+SNAPSHOT.ts));if(el.dataset.latest||snapPanels.news) return; stateMsg(el, '快讯接口未连通', loadNews); });
     }
     function newsScrollStep(){
       if(newsPaused) return;
@@ -1583,7 +1618,7 @@ html:root[data-theme] .read[aria-pressed=false]{box-shadow:none!important;backgr
 
     /* ================= 东方财富：资金流 / 涨幅榜 ================= */
     function emURL(fid, fs){
-      return 'https://7.push2.eastmoney.com/api/qt/clist/get?pn=1&pz=15&po=1&np=1&fltt=2&invt=2&fid='+fid+'&fs='+encodeURIComponent(fs)+'&fields=f12,f14,f2,f3,f62,f184';
+      return 'https://7.push2.eastmoney.com/api/qt/clist/get?pn=1&pz=15&po=1&np=1&fltt=2&invt=2&fid='+fid+'&fs='+encodeURIComponent(fs)+'&fields=f12,f14,f2,f3,f62,f184,f124';
     }
     var EM_STOCKS_FS = 'm:0+t:6,m:0+t:80,m:1+t:2,m:1+t:23';
     function renderEMTable(el, rows, mode){
@@ -1609,38 +1644,39 @@ html:root[data-theme] .read[aria-pressed=false]{box-shadow:none!important;backgr
     }
     function loadEM(elId, fid, fs, mode){
       var el = $(elId);
-      fetchJSON(emURL(fid, fs)).then(function(j){
-        var rows = j && j.data && j.data.diff;
-        if(!rows){ if(snapPanels[elId]) return; stateMsg(el, '接口未连通', function(){ loadEM(elId, fid, fs, mode); }); return; }
+      return fetchJSON(emURL(fid, fs)).then(function(j){
+        const rows=j?.data?.diff;
+        if(!Array.isArray(rows)||!rows.length)throw Error('empty');
         renderEMTable(el, rows, mode);
-      }).catch(function(){ if(snapPanels[elId]) return; stateMsg(el, '接口未连通', function(){ loadEM(elId, fid, fs, mode); }); });
+        const ts=Math.max(...rows.map(r=>Number(r.f124)||0));
+        el.dataset.latest=ts?'最新 '+new Date(ts*1000).toLocaleString('zh-CN',{timeZone:'Asia/Shanghai'}):'获取 '+nowTime();
+        WBRefresh.note(elId,'东方财富 · '+el.dataset.latest);
+      }).catch(function(){
+        WBRefresh.note(elId,'更新失败 · '+(el.dataset.latest||'快照 '+SNAPSHOT.ts));
+        if(!el.dataset.latest&&!snapPanels[elId])stateMsg(el,'接口未连通',()=>loadEM(elId,fid,fs,mode));
+      });
     }
-    function loadAllEM(){
-      loadEM('emSectorFlow', 'f62', 'm:90+t:2', 'sector');
-      loadEM('emMainFlow', 'f62', EM_STOCKS_FS, 'flow');
-      loadEM('emGainers', 'f3', EM_STOCKS_FS, 'gainers');
-    }
-
     /* ================= 大宗商品 + BTC ================= */
     function renderCommodities(){
       var el = $('commList');
       var rows = COMMODITIES.map(function(c){
         var q = quotes[c.code];
         if(!q || q.price==null) return '<div class="comm-row"><span class="nm">'+esc(c.name)+'<small>'+esc(c.unit)+'</small></span><span class="num nodata">暂无数据</span><span class="num nodata">--</span></div>';
-        return '<div class="comm-row"><span class="nm">'+esc(c.name)+'<small>'+esc(c.unit)+'</small></span>'
+        return '<div class="comm-row"><span class="nm">'+esc(c.name)+'<small>'+esc(c.unit)+' · '+esc(q.received?(q.time||q.received):'快照 '+SNAPSHOT.ts.slice(5,10))+'</small></span>'
           + '<span class="num '+flashCls(c.code)+'">'+fmt(q.price)+'</span>'
           + '<span class="num '+cls(q.pct)+'">'+fmtPct(q.pct)+'</span></div>';
       });
       var b = quotes['__BTC__'];
       rows.push(b && b.price!=null
-        ? '<div class="comm-row"><span class="nm">比特币 BTC<small>美元 · Binance</small></span><span class="num">'+fmt(b.price,0)+'</span><span class="num '+cls(b.pct)+'">'+fmtPct(b.pct)+'</span></div>'
+        ? '<div class="comm-row"><span class="nm">比特币 BTC<small>'+esc(b.received?'USDT · Binance '+b.received:'USD · Coinbase 快照 '+SNAPSHOT.ts.slice(5,10))+'</small></span><span class="num">'+fmt(b.price,0)+'</span><span class="num '+cls(b.pct)+'">'+fmtPct(b.pct)+'</span></div>'
         : '<div class="comm-row"><span class="nm">比特币 BTC<small>美元 · Binance</small></span><span class="num nodata">暂无数据</span><span class="num nodata">--</span></div>');
       el.innerHTML = rows.join('');
-      $('commUpd').textContent = updText();
+      $('commUpd').textContent = updText(COMMODITIES.map(x=>x.code).concat('__BTC__'));
     }
     function loadBTC(){
-      fetchJSON('https://api.binance.com/api/v3/ticker/24hr?symbol=BTCUSDT').then(function(j){
-        quotes['__BTC__'] = {price:num(j.lastPrice), pct:num(j.priceChangePercent)};
+      return fetchJSON('https://api.binance.com/api/v3/ticker/24hr?symbol=BTCUSDT').then(function(j){
+        if(num(j.lastPrice)==null)return;
+        quotes['__BTC__'] = {received:nowTime(),price:num(j.lastPrice), pct:num(j.priceChangePercent)};
         renderCommodities(); renderTicker();
       }).catch(function(){ /* 保留“暂无数据”行 */ });
     }
@@ -1681,7 +1717,7 @@ html:root[data-theme] .read[aria-pressed=false]{box-shadow:none!important;backgr
         + '</div>';
     }
     function loadBonds(){
-      fetchText('https://fred.stlouisfed.org/graph/fredgraph.csv?id=DGS10,DGS2').then(function(csv){
+      return fetchText('https://fred.stlouisfed.org/graph/fredgraph.csv?id=DGS10,DGS2').then(function(csv){
         var lines = csv.trim().split('\n').slice(1);
         var last10=null,last2=null,prev10=null,prev2=null,dateStr='';
         for(var i=lines.length-1;i>=0;i--){
@@ -1696,9 +1732,11 @@ html:root[data-theme] .read[aria-pressed=false]{box-shadow:none!important;backgr
         if(last10==null && last2==null) throw new Error('empty');
         var d10 = (last10!=null&&prev10!=null) ? Math.round((last10-prev10)*100) : null;
         var d2 = (last2!=null&&prev2!=null) ? Math.round((last2-prev2)*100) : null;
+        snapPanels.bond=true;
+        WBRefresh.note('bondBody','FRED 日频 · '+dateStr);
         renderBonds(last2, last10, d2, d10, dateStr, false);
       }).catch(function(){
-        if(snapPanels.bond) return;
+        if(snapPanels.bond){WBRefresh.note('bondBody','FRED 日频 · 直连失败，保留上次数据');return;}
         var el = $('bondBody');
         el.innerHTML = '';
         var msg = document.createElement('div'); msg.className='state-msg';
@@ -1735,7 +1773,7 @@ html:root[data-theme] .read[aria-pressed=false]{box-shadow:none!important;backgr
         + watchCodes.map(function(code){
             var q = quotes[code];
             var nm = q&&q.name ? q.name : code;
-            return '<tr><td>'+esc(nm)+(nm!==code?'<span class="code num">'+esc(code)+'</span>':'')+'</td>'
+            return '<tr><td>'+esc(nm)+(nm!==code?'<span class="code num">'+esc(code)+' · '+esc(quoteStamp(q))+'</span>':'')+'</td>'
               + '<td class="num '+flashCls(code)+'">'+(q?fmt(q.price):'--')+'</td>'
               + '<td class="num '+cls(q?q.pct:null)+'">'+(q?fmtPct(q.pct):'--')+'</td>'
               + '<td class="num">'+(q&&q.amount!=null?fmtMoney(q.amount*10000):'--')+'</td>'
@@ -1749,7 +1787,7 @@ html:root[data-theme] .read[aria-pressed=false]{box-shadow:none!important;backgr
           renderWatch();
         });
       }
-      $('watchUpd').textContent = updText();
+      $('watchUpd').textContent = updText(watchCodes);
     }
     function addWatch(){
       var err = $('watchErr');
@@ -1790,12 +1828,12 @@ html:root[data-theme] .read[aria-pressed=false]{box-shadow:none!important;backgr
       $('chainBody').innerHTML = '<div class="chain-cols">' + ch.stages.map(function(st){
         return '<div class="chain-col"><h3>'+esc(st[0])+'</h3>' + st[1].map(function(s){
           var q = quotes[s[1]];
-          return '<div class="chain-row"><span class="nm">'+esc(s[0])+'<small class="num">'+esc(s[1])+'</small></span>'
+          return '<div class="chain-row"><span class="nm">'+esc(s[0])+'<small class="num">'+esc(s[1])+' · '+esc(quoteStamp(q))+'</small></span>'
             + '<span class="num '+flashCls(s[1])+'">'+(q?fmt(q.price):'--')+'</span>'
             + '<span class="num '+cls(q?q.pct:null)+'">'+(q?fmtPct(q.pct):'--')+'</span></div>';
         }).join('') + '</div>';
       }).join('') + '</div>';
-      $('chainUpd').textContent = updText();
+      $('chainUpd').textContent = updText(chainCodes(curChain));
     }
 
     /* ================= 构建快照渲染 ================= */
@@ -1860,25 +1898,16 @@ html:root[data-theme] .read[aria-pressed=false]{box-shadow:none!important;backgr
       COMMODITIES.forEach(function(c){ codes.push(c.code); });
       watchCodes.forEach(function(c){ if(codes.indexOf(c)<0) codes.push(c); });
       chainCodes(curChain).forEach(function(c){ if(codes.indexOf(c)<0) codes.push(c); });
-      fetchQuotes(codes).then(function(got){
+      return fetchQuotes(codes).then(function(got){
         quoteBusy = false;
-        if(got>0){ liveOn = true; setStatus(true, '实时 · '+nowTime()); }
+        liveOn=got>0;
+        if(got>0){ quoteAt=nowTime(); setStatus(true, '行情获取 '+got+'/'+codes.length+' · '+quoteAt); }
+        else if(quoteAt){ setStatus(false,'行情重试中 · 上次 '+quoteAt); }
         else if(snapOn){ setStatus(null, '快照数据 · 截至 '+SNAPSHOT.ts+'（实时连接未通）'); }
         else { setStatus(false, '连接失败，自动重试中'); }
         renderTicker(); renderIndexList(); renderWatch(); renderChain(); renderCommodities();
       });
     }
-    var slowBusy = false;
-    function refreshSlow(){
-      if(slowBusy || document.hidden) return;
-      slowBusy = true;
-      loadSectors(); loadNews(); loadAllEM(); loadBTC(); loadBonds(); loadMinute();
-      setTimeout(function(){ slowBusy = false; }, 5000);
-    }
-    document.addEventListener('visibilitychange', function(){
-      if(!document.hidden){ refreshQuotes(); refreshSlow(); }
-    });
-
     /* 玻璃面板指针追随高光 */
     (function(){
       var panels = document.querySelectorAll('.panel');
@@ -1894,10 +1923,13 @@ html:root[data-theme] .read[aria-pressed=false]{box-shadow:none!important;backgr
     /* 启动：先渲染构建快照（打开即有数据），再尝试实时刷新覆盖 */
     renderChainTabs();
     applySnapshot();
-    refreshQuotes();
-    refreshSlow();
-    setInterval(refreshQuotes, 5000);
-    setInterval(refreshSlow, 60000);
+    WBRefresh.start([
+      [5,refreshQuotes],[15,loadMinute],[15,loadNews],[20,loadBTC],[1800,loadBonds],
+      [60,sectorTask('industry','industry')],[60,sectorTask('class','concept')],
+      [30,()=>loadEM('emSectorFlow','f62','m:90+t:2','sector')],
+      [30,()=>loadEM('emMainFlow','f62',EM_STOCKS_FS,'flow')],
+      [30,()=>loadEM('emGainers','f3',EM_STOCKS_FS,'gainers')]
+    ]);
     </script>
   <script>(function(){function apply(t){try{document.documentElement.setAttribute('data-theme',t);document.documentElement.style.colorScheme=t;}catch(e){}}
 window.addEventListener('message',function(e){if(e.data&&e.data.type==='wb-theme')apply(e.data.theme);});
