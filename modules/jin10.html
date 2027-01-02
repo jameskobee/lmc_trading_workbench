@@ -659,7 +659,54 @@ html:root[data-theme] .read[aria-pressed=false]{box-shadow:none!important;backgr
  html:root[data-theme] .idx-row .pc{border-radius:6px;background:color-mix(in srgb,currentColor 8%,transparent);padding:1px 4px;justify-self:end}
  html:root[data-theme] .idx-row .pc.up{color:var(--up)!important}
  html:root[data-theme] .idx-row .pc.down{color:var(--down)!important}
- @media(max-width:720px){html:root[data-theme] .idx-row{width:132px}}</style><body>
+ @media(max-width:720px){html:root[data-theme] .idx-row{width:132px}}</style>
+<style>
+html:root[data-theme] body .wrap{max-width:1380px;margin:auto;padding-inline:clamp(12px,2vw,28px)}
+.world-row,.switches{display:flex;align-items:center;gap:6px}
+.world-row{justify-content:space-between;flex-wrap:wrap;gap:12px;margin-bottom:12px}
+.world-row h2{margin:0}
+.switches{max-width:100%;flex-wrap:wrap}
+.switches button,#newsSearch{font:inherit;font-size:13px;color:var(--second);border:1px solid transparent;background:transparent;border-radius:10px;padding:7px 12px}
+.switches button[aria-pressed=true]{background:var(--hint);color:var(--action);font-weight:650}
+.switches button:hover{background:var(--shade)}
+#newsSearch{width:min(220px,56%);border-color:var(--edge);background:var(--shade);color:var(--primary)}
+#newsSearch:focus{outline:2px solid var(--action)}
+#newsSearch::placeholder{color:var(--second)}
+html:root[data-theme] #mktGrid{grid-template-columns:repeat(6,minmax(0,1fr));margin-top:8px}
+#mktGrid .mkt{text-align:left;min-width:0}
+#mktGrid .nm{min-height:0;font-weight:550;font-size:13px;color:var(--second)}
+#mktGrid .pr{font-size:clamp(16px,1.55vw,22px);margin:7px 0 2px;letter-spacing:-.02em;font-variant-numeric:tabular-nums}
+#mktGrid .pc{font-size:14px;margin:0 0 8px}
+#mktGrid small,#mktSrc,.item .meta{font-size:11px;color:var(--second);font-weight:400;line-height:1.55}
+#mktGrid .mkt>small{display:block}
+#mktSrc{margin:12px 0 0}
+.cols>.card{min-width:0}
+#feed .item{padding:16px 0}
+#feed .bd{line-height:1.78;overflow-wrap:anywhere}
+#feed .meta{margin-top:6px}
+#feed .day-sep{font-weight:600;color:var(--action)}
+#feed .tm{font-variant-numeric:tabular-nums}
+#tabs{flex-wrap:wrap;border-radius:14px!important}
+#tabs button{flex:none;font-size:13px;padding:6px 10px}
+#mobileMenu{display:none}
+.calPage[hidden]{display:none!important}
+.calPage{max-height:65vh;overflow:auto;scrollbar-width:thin}
+.calPage .focus li{padding:12px 5px;line-height:1.6}
+.calPage .focus li.next{background:var(--hint);border-radius:8px}
+@media(max-width:1023px){
+ html:root[data-theme] #mktGrid{grid-template-columns:repeat(3,minmax(0,1fr))}
+ #mobileMenu{display:flex;margin:12px 0}
+ .cols:not(.showCal)>.cal,.cols.showCal>.card:first-child{display:none!important}
+ .calPage{max-height:none}
+}
+@media(max-width:580px){
+ html:root[data-theme] #mktGrid{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .switches button{font-size:12px;padding:7px 9px}
+ .world-row{gap:8px}
+ #feed .item{grid-template-columns:40px 10px minmax(0,1fr);gap:4px}
+ #snapLine{display:none}
+}
+</style><body>
 <div class="wrap">
   <section class="card status" aria-label="状态">
     <div class="grow">
@@ -673,14 +720,15 @@ html:root[data-theme] .read[aria-pressed=false]{box-shadow:none!important;backgr
   </section>
 
   <section class="card" aria-label="全球市场速览">
-    <h2>全球市场速览</h2>
-    <p class="sub" id="mktSrc">指数与商品为腾讯行情，比特币为 Coinbase，美债10Y 为 FRED 日频数据</p>
+    <div class="world-row"><h2>全球市场</h2><div id="regions" class="switches" aria-label="市场分组" role="group"></div></div>
     <div class="mkt-grid" id="mktGrid"></div>
+    <p class="sub" id="mktSrc"></p>
   </section>
 
+  <div class="switches" id="mobileMenu" role="group" aria-label="内容切换"><button aria-pressed="true">快讯</button><button aria-pressed="false">财经日历</button></div>
   <div class="cols">
-    <section class="card" aria-label="金十快讯">
-      <h2>7×24 快讯</h2>
+    <section class="card" aria-label="全球快讯">
+      <div class="world-row"><h2>7×24 快讯</h2><input type="search" id="newsSearch" placeholder="搜索快讯或来源" aria-label="搜索快讯或来源"></div>
       <p class="sub"><span class="live-dot" id="liveDot"></span><span id="liveLine">金十数据快讯 · 重要条目红字</span></p>
       <div class="tabs" id="tabs" role="tablist"></div>
       <button class="new-pill" id="newPill" type="button" hidden></button>
@@ -689,20 +737,19 @@ html:root[data-theme] .read[aria-pressed=false]{box-shadow:none!important;backgr
     </section>
 
     <section class="card cal" aria-label="财经日历">
-      <h2>财经日历</h2>
-      <p class="sub">重点关注来自金十每日清单快讯；已公布为金十数据公布条目；利率为金十央行利率表</p>
-      <div id="focusBox"></div>
-      <h3>已公布数据</h3>
-      <div class="tbl-wrap" id="releasedBox"></div>
-      <h3>央行利率</h3>
-      <div class="rates" id="ratesBox"></div>
-      <button class="more" id="ratesBtn" type="button" hidden>展开全部</button>
+      <div class="world-row"><h2>财经日历</h2><div id="calMenu" class="switches" role="group" aria-label="日历栏目">
+        <button aria-pressed="true">日程</button><button aria-pressed="false">已公布</button><button aria-pressed="false">央行利率</button>
+      </div></div>
+      <div class="calPage"><div id="focusBox"></div></div>
+      <div class="calPage" hidden><div class="tbl-wrap" id="releasedBox"></div></div>
+      <div class="calPage" hidden><div class="rates" id="ratesBox"></div>
+      <button class="more" id="ratesBtn" type="button" hidden>展开全部</button></div>
     </section>
   </div>
 
 
   <footer>
-    <p>分类规则：数据为金十数据公布条目；央行为标题或正文含央行、美联储、利率决议、加息降息等字样；股市为含股指、A股、港股、涨跌停、板块等字样。VIP 条目只显示金十给出的标题。</p>
+    <p>亚太分类按市场和地区关键词筛选。分类规则：数据为金十数据公布条目；央行为标题或正文含央行、美联储、利率决议、加息降息等字样；股市为含股指、A股、港股、涨跌停、板块等字样。VIP 条目只显示金十给出的标题。</p>
     <p>快讯每 15 秒检查华尔街见闻、东方财富，金十直连受限时保留底稿。财经日历每分钟核对，行情以源站时间为准。央行利率为发布快照。</p>
   </footer>
 </div>
@@ -755,35 +802,75 @@ var SNAPSHOT = {"ts":"2026-12-11 15:12","tsShort":"15:12","flash":[{"id":"202612
 
   /* ---------- 状态条 ---------- */
   document.getElementById('snapLine').textContent =
-    '快讯 · 财经日历 · 全球速览\n快照 '+(S.ts||'暂无');
+    '全球市场  /  新闻  /  财经日历';
 
   /* ---------- 全球市场速览 ---------- */
   var markets=(S.markets||[]).slice();
-  /* 体检修复：速览短名（全称放 title），单位单独第二行 */
-  var MKT_SHORT={gold:'黄金',oil:'原油'};
-  var MKT_UNIT={oil:'NYMEX·美元/桶'};
+  const overseas={N225:'日经225',KS11:'韩国 KOSPI',TWII:'台湾加权',SENSEX:'印度 SENSEX',AS51:'澳洲标普200',
+    FTSE:'英国富时100',GDAXI:'德国 DAX',FCHI:'法国 CAC40'};
+  for(const [key,name] of Object.entries({...overseas,hstech:'恒生科技'})) markets.push({key,name});
+  const groups={
+    '精选':['sse','hsi','N225','KS11','spx','nasdaq'],
+    '亚太':['sse','szse','chinext','hsi','hstech','TWII','N225','KS11','SENSEX','AS51'],
+    '欧美':['spx','nasdaq','dji','FTSE','GDAXI','FCHI'],
+    '其他资产':['gold','oil','btc','dxy','us10y']
+  };
+  // 东方财富公开指数底稿。时间戳来自每项 f124，不使用网页发布时间。
+  const baseline={
+    N225:[61060.46,0.5,1798612200],KS11:[5177.8,-1.16,1798612199],
+    TWII:[38835.27,-0.62,1798695000],SENSEX:[82154.55,-0.12,1798797598],
+    AS51:[8994.5,-0.9,1798686599],FTSE:[10954.15,0.05,1798720199],
+    GDAXI:[26585.06,0.35,1798648215],FCHI:[8377.92,-0.32,1798727100]
+  };
+  for(const m of markets){
+    if(!baseline[m.key])continue;
+    const [price,pct,epoch]=baseline[m.key];
+    Object.assign(m,{price,pct,epoch,src:'东方财富',srcTs:bjFromUnix(epoch).slice(0,16)});
+  }
+  let region='精选';
+  const regions=document.getElementById('regions');
+  for(const name of Object.keys(groups)){
+    const button=document.createElement('button');
+    button.textContent=name;
+    button.onclick=()=>{region=name;renderMarkets();};
+    regions.append(button);
+  }
   function renderMarkets(){
-    var html='';
-    markets.forEach(function(m){
-      var p=m.price, pc=m.pct;
-      var sub = p==null ? '<span class="flat">—</span>'
-        : (pc!=null ? '<span class="'+cls(pc)+'">'+pctTxt(pc)+'</span>'
-           : (m.chg!=null ? '<span class="'+cls(m.chg)+'">'+(m.chg>0?'+':'')+fmt(m.chg,2)+'</span>' : '<span class="flat">—</span>'));
-      var nm=MKT_SHORT[m.key]||m.name, un=MKT_UNIT[m.key]||m.unit||'';
-      html+='<div class="mkt"><div class="nm" title="'+esc(m.name)+(m.unit?' · '+esc(m.unit):'')+'">'
-        +esc(nm)+'<span class="un">'+esc(un||'\u00a0')+'</span></div>'
-        /* 体检修复：价格小数统一 2 位（比特币 dec=0 的 49,895 改为 49,895.00，与其余口径一致） */
-        +'<div class="pr '+(p==null?'flat':'')+'">'+fmt(p,2)+'</div>'
-        +'<div class="pc">'+sub+'</div><small style="opacity:.75;font-size:10px">'+esc(m.checked?(m.srcTs||'源未标时'):'快照 '+(m.srcTs||S.ts||'').slice(0,10))+'</small></div>';
-    });
-    document.getElementById('mktGrid').innerHTML=html||'<p class="empty">速览数据暂无</p>';
-    var notes=[],seen={};
-    markets.forEach(function(m){
-      if(m.price==null||!m.src)return;
-      var k=m.src+(m.checked?'':'（快照）');
-      if(!seen[k]){seen[k]=1;notes.push(k);}
-    });
-    if(notes.length)document.getElementById('mktSrc').textContent='来源：'+notes.join('；');
+    for(const button of regions.children) button.setAttribute('aria-pressed',button.textContent===region);
+    document.getElementById('mktGrid').innerHTML=groups[region].map(key=>{
+      const m=markets.find(row=>row.key===key);
+      if(!m)return '';
+      const name=({gold:'黄金',oil:'原油',us10y:'美债 10 年收益率',btc:'比特币'})[key]||m.name;
+      const valid=m.price!=null;
+      const stamp=m.checked?(m.srcTs||'源未标时'):valid?'快照 '+(m.srcTs||S.ts||'').slice(0,16):m.failed?'暂无报价':'等待报价';
+      const pc=valid?m.pct:null;
+      const move=pc!=null?pctTxt(pc):valid&&m.chg!=null?fmt(m.chg,2):'—';
+      return '<div class="mkt"><div class="nm">'+esc(name)+'</div><div class="pr">'+(valid?fmt(m.price,2)+(key==='us10y'?'%':''):'—')+
+        '</div><div class="pc '+cls(pc??m.chg??0)+'">'+esc(move)+' <small>'+esc(key==='us10y'?'':m.unit||'')+'</small></div>'+
+        '<small>'+esc((m.failed?'更新失败 · ':'')+stamp)+'</small><small>'+esc(m.src||'')+'</small></div>';
+    }).join('');
+    document.getElementById('mktSrc').textContent='东方财富时间已转为北京时间，腾讯按原市场时间显示。休市或延迟时请核对报价日期。';
+  }
+  function updateOverseas(rows){
+    for(const m of markets){
+      if(!Object.hasOwn(overseas,m.key))continue;
+      const r=rows.find(x=>x.f13===100&&x.f12===m.key);
+      m.failed=true;
+      if(!r||!Number.isFinite(r.f2)||r.f2<=0||!Number.isFinite(r.f3)||!Number.isFinite(r.f124)||
+         r.f124<=0||r.f124*1000>Date.now()+300000||r.f124<(m.epoch||0))continue;
+      Object.assign(m,{price:r.f2,pct:r.f3,src:'东方财富',srcTs:bjFromUnix(r.f124).slice(0,16),
+        epoch:r.f124,checked:true,failed:false});
+    }
+  }
+  async function fetchOverseas(){
+    const ids=Object.keys(overseas).map(k=>'100.'+k).join(',');
+    let rows=[];
+    try{
+      const r=await WBRefresh.request('https://push2.eastmoney.com/api/qt/ulist.np/get?fltt=2&fields=f12,f13,f14,f2,f3,f4,f124&secids='+ids);
+      if(r.ok) rows=(await r.json()).data?.diff;
+    }catch(e){ /* 保留上次报价 */ }
+    updateOverseas(Array.isArray(rows)?rows:[]);
+    renderMarkets();
   }
   renderMarkets();
 
@@ -792,13 +879,19 @@ var SNAPSHOT = {"ts":"2026-12-11 15:12","tsShort":"15:12","flash":[{"id":"202612
      央行：关键词命中（央行/美联储/FOMC/利率决议/货币政策/加息/降息/逆回购/MLF/LPR/公开市场/各央行名）
      股市：关键词命中（股市/股指/指数/A股/港股/上证/深成/创业板/恒生/纳指/标普/道指/涨停/跌停/板块/开盘/收盘） */
   var RE_CB=/央行|美联储|FOMC|利率决议|货币政策|加息|降息|逆回购|MLF|LPR|公开市场|鲍威尔|沃什/;
-  var RE_STOCK=/股市|股指|A股|港股|上证|深成|创业板|恒生|纳指|标普|道指|涨停|跌停|板块|开盘|收盘|股票/;
+  var RE_STOCK=/股市|股指|A股|港股|上证|深成|创业板|恒生|纳指|标普|道指|涨停|跌停|板块|开盘|收盘|股票|日经|东证|KOSPI|KOSDAQ|富时|DAX|CAC40/i;
   function itemText(it){
     if(it.lock)return it.vipTitle||'';
     if(it.type===1&&it.data)return (it.data.country||'')+(it.data.name||'');
     return (it.title||'')+(it.content||'');
   }
+  const asia=/日经|日本|东证|东京|日元|韩国|首尔|韩元|KOSPI|KOSDAQ|台股|台湾|恒生|港股|香港|亚太|澳洲|澳大利亚|印度|新加坡|A股|上证|深成|沪深|中国/i;
+  const query=document.getElementById('newsSearch');
+  const matches=it=>(itemText(it)+' '+(it.source||'金十数据')).toLowerCase().includes(query.value.trim().toLowerCase());
+  query.addEventListener('input',()=>{shown=PAGE;renderTabs();renderFeed();});
   function inTab(it){
+    if(!matches(it))return false;
+    if(tab==='asia')return asia.test(itemText(it));
     if(tab==='all')return true;
     if(tab==='imp')return !!it.important;
     if(tab==='data')return it.type===1;
@@ -806,10 +899,13 @@ var SNAPSHOT = {"ts":"2026-12-11 15:12","tsShort":"15:12","flash":[{"id":"202612
     if(tab==='stock')return RE_STOCK.test(itemText(it));
     return true;
   }
-  var TABS=[['all','全部'],['imp','重要'],['data','数据'],['cb','央行'],['stock','股市']];
+  var TABS=[['all','全部'],['imp','重要'],['asia','亚太'],['stock','股市'],['cb','央行'],['data','数据']];
   function renderTabs(){
-    var counts={all:flash.length,imp:0,data:0,cb:0,stock:0};
+    var counts={asia:0,all:0,imp:0,data:0,cb:0,stock:0};
     flash.forEach(function(it){
+      if(!matches(it))return;
+      counts.all++;
+      if(asia.test(itemText(it)))counts.asia++;
       if(it.important)counts.imp++;
       if(it.type===1)counts.data++;
       var t=itemText(it);
@@ -860,10 +956,10 @@ var SNAPSHOT = {"ts":"2026-12-11 15:12","tsShort":"15:12","flash":[{"id":"202612
       if(it.tag)body+='<span class="badge tag">'+esc(it.tag)+'</span>';
       if(it.title)body+='<span class="ttl">'+esc(it.title)+'</span>'+(it.content?' ':'');
       body+=esc(it.content||'');
-      if(it.link)body='<a href="'+esc(it.link)+'" target="_blank" rel="noopener">'+body+'</a>';
+      if(/^https?:\/\//i.test(it.link||''))body='<a href="'+esc(it.link)+'" target="_blank" rel="noopener">'+body+'</a>';
     }
     var meta=[];
-    if(it.source)meta.push('来源 '+it.source);
+    meta.push(it.source||'金十数据');
     if(it.type===1&&it.data&&it.data.star)meta.push('重要性 '+'★'.repeat(Math.min(5,it.data.star)));
     return '<div class="item'+(it.important?' imp':'')+(it._fresh?' fresh':'')+'">'
       +'<div class="tm">'+esc(tm)+'</div><div class="rail"><span class="dot"></span></div>'
@@ -877,7 +973,7 @@ var SNAPSHOT = {"ts":"2026-12-11 15:12","tsShort":"15:12","flash":[{"id":"202612
       var day=(it.time||'').slice(0,10);
       if(day&&day!==lastDay){
         lastDay=day;
-        var label=day===bjToday()?'今天':day.slice(5).replace('-','月')+'日';
+        var label=day===bjToday()?'今天':day;
         html+='<div class="day-sep">'+esc(label)+'</div>';
       }
       html+=itemHTML(it);
@@ -892,6 +988,15 @@ var SNAPSHOT = {"ts":"2026-12-11 15:12","tsShort":"15:12","flash":[{"id":"202612
   });
   renderTabs(); renderFeed();
 
+  function switchMenu(id,apply){
+    const buttons=Array.from(document.getElementById(id).children);
+    buttons.forEach((b,i)=>b.onclick=()=>{
+      buttons.forEach(x=>x.setAttribute('aria-pressed',x===b));
+      apply(i);
+    });
+  }
+  switchMenu('calMenu',i=>document.querySelectorAll('.calPage').forEach((page,j)=>page.hidden=i!==j));
+  switchMenu('mobileMenu',i=>document.querySelector('.cols').classList.toggle('showCal',i===1));
   /* ---------- 财经日历：重点关注 ---------- */
   function focusHTML(block,title,isToday){
     if(!block||!block.rows||!block.rows.length)return '';
@@ -906,6 +1011,7 @@ var SNAPSHOT = {"ts":"2026-12-11 15:12","tsShort":"15:12","flash":[{"id":"202612
     return '<h3>'+esc(title)+'</h3><ul class="focus">'+rows+'</ul>';
   }
   WBRefresh.note('ratesBox','金十快照 · '+S.ts+' · 各行标注公布日');
+  WBRefresh.note('releasedBox','金十快照 · '+S.ts);
   WBRefresh.note('focusBox','金十快照 · '+S.ts);
   var focus=S.focus||{};
   var focusAt=(focus.today&&focus.today.at)||'';
@@ -952,9 +1058,10 @@ var SNAPSHOT = {"ts":"2026-12-11 15:12","tsShort":"15:12","flash":[{"id":"202612
         .reverse().slice(0,40).map(x=>({time:bjFromUnix(x.public_date),data:{
           name:x.title,country:x.country,actual:x.actual,previous:x.previous,consensus:x.forecast,unit:x.unit,star:Number(x.importance)||0
         }})));
+      WBRefresh.note('releasedBox','华尔街见闻 · 近五日 · 核对 '+bjHMS());
       WBRefresh.note('focusBox','华尔街见闻 · 北京时间 · 核对 '+bjHMS());
     } catch(e) {
-      const label=document.getElementById('focusBoxStamp');
+      for(const label of document.querySelectorAll('#focusBoxStamp,#releasedBoxStamp'))
       label.textContent=label.textContent.split(' · 更新失败')[0]+' · 更新失败，保留上次数据';
     }
   }
@@ -1044,8 +1151,8 @@ var SNAPSHOT = {"ts":"2026-12-11 15:12","tsShort":"15:12","flash":[{"id":"202612
       var userDown=rect.top<-500;
       flash=fresh.concat(flash).sort(function(a,b){return a.time<b.time?1:-1;}).slice(0,260);
       renderTabs();renderFeed();
-      if(userDown){
-        pendingNew+=fresh.length;
+      if(userDown && fresh.some(inTab)){
+        pendingNew+=fresh.filter(inTab).length;
         var pill=document.getElementById('newPill');
         pill.textContent='有 '+pendingNew+' 条新快讯 ↑';
         pill.hidden=false;
@@ -1108,7 +1215,7 @@ var SNAPSHOT = {"ts":"2026-12-11 15:12","tsShort":"15:12","flash":[{"id":"202612
       setLive(!!ok.length,(ok.length?ok.map(r=>r.source).join(' / ')+' · 检查 '+lastLiveAt:'连接失败，自动重试')+' · 最新 '+latest);
     });
   }
-  var TENCENT={sh000001:'sse',sz399001:'szse',sz399006:'chinext',hkHSI:'hsi',
+  var TENCENT={sh000001:'sse',sz399001:'szse',sz399006:'chinext',hkHSI:'hsi',hkHSTECH:'hstech',
     usIXIC:'nasdaq',usINX:'spx',usDJI:'dji',hf_XAU:'gold',hf_CL:'oil',usDXY:'dxy'};
   function fetchMarketsLive(){
     var codes=Object.keys(TENCENT).join(',');
@@ -1116,6 +1223,7 @@ var SNAPSHOT = {"ts":"2026-12-11 15:12","tsShort":"15:12","flash":[{"id":"202612
       .then(function(r){if(!r.ok)throw new Error(r.status);return r.arrayBuffer();})
       .then(function(buf){
         var text=new TextDecoder('gbk').decode(buf), got=0;
+        markets.forEach(m=>{if(Object.values(TENCENT).includes(m.key))m.failed=true;});
         text.split(';').forEach(function(line){
           var m=line.match(/v_([A-Za-z0-9_]+)="([^"]*)"/);
           if(!m||!TENCENT[m[1]]||!m[2])return;
@@ -1131,6 +1239,7 @@ var SNAPSHOT = {"ts":"2026-12-11 15:12","tsShort":"15:12","flash":[{"id":"202612
           if(!Number.isFinite(price)||price<=0)return;
           markets.forEach(function(mk){
             if(mk.key===TENCENT[m[1]]){
+              mk.failed=false;
               mk.price=price;mk.pct=isNaN(pct)?null:pct;mk.chg=isNaN(chg)?null:chg;
               mk.src='腾讯行情';mk.srcTs=f?[f[12],f[6]].filter(Boolean).join(' '):String(g[30]||'').replace(/^(\d{4})(\d\d)(\d\d)(\d\d)(\d\d)\d\d$/,'$1-$2-$3 $4:$5');mk.checked=true;got++;
             }
@@ -1138,23 +1247,25 @@ var SNAPSHOT = {"ts":"2026-12-11 15:12","tsShort":"15:12","flash":[{"id":"202612
         });
         if(!got)throw Error('empty');
         renderMarkets();
-        WBRefresh.note('mktGrid','腾讯行情 · 获取 '+bjHMS()+' · '+got+' 项 · 时间按原市场显示');
-      }).catch(function(){WBRefresh.note('mktGrid','腾讯行情连接失败，保留上次数据');});
+      }).catch(function(){
+        markets.forEach(m=>{if(Object.values(TENCENT).includes(m.key))m.failed=true;});
+        renderMarkets();
+      });
   }
   function fetchBtcLive(){
     return WBRefresh.request('https://api.exchange.coinbase.com/products/BTC-USD/stats',{cache:'no-store'})
       .then(function(r){if(!r.ok)throw new Error(r.status);return r.json();})
       .then(function(d){
         var last=parseFloat(d.last),open=parseFloat(d.open);
-        if(isNaN(last))return;
+        if(!Number.isFinite(last)||last<=0)throw Error('empty');
         markets.forEach(function(mk){
-          if(mk.key==='btc'){mk.price=last;mk.chg=isNaN(open)?null:last-open;
+          if(mk.key==='btc'){mk.failed=false;mk.price=last;mk.chg=isNaN(open)?null:last-open;
             mk.pct=isNaN(open)||!open?null:(last-open)/open*100;mk.src='Coinbase';mk.srcTs='获取 '+bjHMS();mk.checked=true;}
         });
         renderMarkets();
-      }).catch(function(){});
+      }).catch(function(){markets.forEach(m=>{if(m.key==='btc')m.failed=true;});renderMarkets();});
   }
-  WBRefresh.start([[15,fetchFlashLive],[10,fetchMarketsLive],[20,fetchBtcLive],[60,calendar]]);
+  WBRefresh.start([[15,fetchOverseas],[15,fetchFlashLive],[10,fetchMarketsLive],[20,fetchBtcLive],[60,calendar]]);
 })();
 </script>
 <script>(function(){function apply(t){try{document.documentElement.setAttribute('data-theme',t);document.documentElement.style.colorScheme=t;}catch(e){}}
