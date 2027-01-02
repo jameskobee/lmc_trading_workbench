@@ -130,6 +130,12 @@
 @keyframes cloud-drift{from{transform:translateX(-18px)}to{transform:translateX(34px)}}
 @keyframes water-shimmer{from{stroke-dasharray:2 5;stroke-dashoffset:0;opacity:.34}to{stroke-dasharray:12 5;stroke-dashoffset:-24;opacity:.82}}
 @media (prefers-reduced-motion:reduce){.sky-sun,.sky-clouds,.water-glint{animation:none}.sky-moon{animation:none;opacity:1}}
+[data-theme=dark] .sky-sun{display:none;animation:none}
+[data-theme=light] .sky-moon{display:none;animation:none}
+[data-theme=light] .sky-sun{display:block}
+.harbor-boat{animation:boat-sail 9s ease-in-out infinite alternate}
+@keyframes boat-sail{from{transform:translateX(-24px)}to{transform:translateX(42px)}}
+@media (prefers-reduced-motion:reduce){.harbor-boat{animation:none}}
 .harbor-copy{padding:clamp(42px,5.6vw,76px) 7%}
 .harbor-time{font-size:13px;opacity:.82;letter-spacing:.08em}
 .harbor-time time{font:14px var(--num);letter-spacing:.06em}
