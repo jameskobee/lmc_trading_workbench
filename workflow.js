@@ -4,7 +4,7 @@
   const a=AUTO_ACCOUNT.at(-1),b=INTRADAY.days.at(-1),day=a.day;
   const pct=x=>(100*x).toFixed(2)+'%';
   const stages=['learn','smart','paper','review','quant'];
-  const labels=['学习','选股','模拟交易','复盘','回测'];
+  const labels=['模式学习','智能选股','模拟交易','交易复盘','模式回测'];
   const delta=a.basket?((a.basket.pool-a.basket.market)*100).toFixed(2)+' 个百分点':'待验证';
   const values=[author.total+' 条语料',WB_REVIEW.count+' 只入选','B 采样 '+b.valid+'/6',delta,pct(FOCUS.net)];
   const desc=['待复核 '+(author.pending+author.removed)+' 条','彼岸默认模式','A、B 独立记账','昨日评分前 30 超额','全市场策略收益'];
@@ -13,9 +13,28 @@
   $('journey').innerHTML=heading('交易流程',action(0,'从学习开始'))+
     '<div class="flow-track">'+stages.map((s,i)=>'<button data-flow="'+s+'"><span>0'+(i+1)+'　'+labels[i]+'</span><strong>'+values[i]+'</strong><small>'+desc[i]+'</small></button>').join('')+'</div>'+
     '<div class="flow-return"><span>↩　回测结果带回下一轮学习</span><b class="feedback"></b></div>';
-  $('lesson').innerHTML=heading('学习与验证','')+'<article class="panel"><h3>上一轮回测</h3><p class="feedback"></p><h3>本轮观察重点</h3><p id="learnNote"></p>'+action(1,'按彼岸模式选股')+'</article>';
+  $('lesson').innerHTML=heading('模式学习','')+'<article class="panel"><h3>上一轮回测</h3><p class="feedback"></p><h3>本轮观察重点</h3><p id="learnNote"></p>'+action(1,'按彼岸模式选股')+'</article>';
+  const mode=AnbeiSmart.modes.find(m=>m.id==='anbei');
+  const views=document.createElement('div');
+  views.className='flow-shared';
+  views.textContent='选择选股视角';
+  for(const v of [{id:'',name:'模式底线'},...mode.views]){
+    const btn=document.createElement('button');
+    btn.className='link';btn.textContent=v.name;btn.title=v.desc||mode.name;
+    btn.onclick=()=>{AnbeiSmart.selectMode(mode.id);AnbeiSmart.chooseView(v.id);go('smart');};
+    views.append(btn);
+  }
+  $('lesson').append(views);
+  const rules=document.createElement('article');
+  rules.className='panel';
+  const version=author.versions.find(v=>v.version==='1.0.0');
+  if(version){
+    const title=document.createElement('h3');title.textContent=version.name+' · v'+version.version;rules.append(title);
+    for(const rule of version.rules){const p=document.createElement('p');p.textContent=rule;rules.append(p);}
+    $('lesson').append(rules);
+  }
   $('learnNote').textContent=author.publicSummary||'等待复核';
-  $('report').innerHTML=heading('收盘复盘',action(4,'进入回测'))+
+  $('report').innerHTML=heading('交易复盘',action(4,'进入回测'))+
     '<div class="panel"><h3>模拟账户对照</h3><p>A 累计 '+pct(a.equity/1e7-1)+'　·　B 累计 '+pct(b.equity/1e7-1)+'　·　B 有效采样 '+b.valid+'/6</p><div id="dailyEvidence"></div></div>'+
     '<div class="panel"><h3>验证交易假设</h3><p>昨日评分前 30 相对市场超额 '+delta+'。用不同历史区间检验抗跌后领涨策略，观察弱市与修复期的表现。</p><div id="reviewRange"></div><button class="link" data-flow="lab">比较参数与失败样本 →</button></div>';
   for(const [id,target] of [['evaluation','dailyEvidence'],['rerun','reviewRange']]){
@@ -36,26 +55,67 @@
     result=e.detail;try{localStorage.setItem('wb-feedback-v1',JSON.stringify(result));}catch{}
     feedback();
   });
+  const shared=document.createElement('section');
+  shared.id='sharedPool';shared.className='panel';
+  const sharedCodes=kind=>{
+    if(kind==='scan')return AnbeiSmart.candidates;
+    const trades=Paper.review().trades;
+    return [...new Set(trades.map(t=>t.code))].filter(c=>Boards.stocks.has(c));
+  };
+  window.sharedCodes=sharedCodes;
+  function updateShared(i){
+    const codes=sharedCodes('scan'),manual=Paper.review();
+    const label=$('smartMode').textContent;
+    const trades=manual.trades.slice().reverse();
+    const list=codes.map(c=>'<button class="link" data-dstock="'+c+'">'+Boards.stocks.get(c).n+' · '+c.slice(2)+'</button>').join('');
+    shared.innerHTML='<h3></h3><details><summary>查看全部 '+codes.length+' 只入选股 · 点击查看行情或模拟买入</summary><div class="board-grid">'+list+'</div></details>'+
+      '<p>手动模拟累计 '+trades.length+' 笔 · 已实现盈亏 '+(manual.profit/100).toFixed(2)+' 元 · 当前持仓 '+Paper.codes().length+' 只</p>'+
+      '<div class="flow-shared"></div>';
+    shared.querySelector('h3').textContent=label+' · '+day;
+    const row=shared.querySelector('.flow-shared');
+    if(i===3){
+      for(const t of trades.slice(0,5)){
+        const btn=document.createElement('button');btn.className='link';btn.dataset.dstock=t.code;
+        btn.textContent=t.date+' '+t.name+' '+(t.sell?'卖':'买')+t.qty+' 股 × '+(t.price/100).toFixed(2);
+        row.append(btn);
+      }
+    }
+    if(i===4)row.append(importScan);
+    if(i===3){
+      const choose=document.createElement('button');
+      choose.className='link';choose.textContent='用当前选股名单设置回测 →';
+      choose.onclick=()=>{pool.value='scan';pool.onchange();$('rerun').open=true;pool.scrollIntoView({block:'center'});};
+      if(pool&&codes.length)row.append(choose);
+    }
+    if(i===2)$('smart-panel-paper').prepend(shared);
+    if(i===3)$('dailyEvidence').parentElement.after(shared);
+    if(i===4)$('qAuthors').before(shared);
+  }
   window.flowUpdate=()=>{
     const i=stages.indexOf(document.body.dataset.stage),bar=$('flowStep');
     bar.hidden=i<0;
     if(i<0)return;
     const next=(i+1)%5;
     bar.innerHTML='<button class="link" data-flow="'+stages[(i+4)%5]+'">← '+labels[(i+4)%5]+'</button><span>0'+(i+1)+' / 05　'+info[i]+'</span>'+action(next,(i===4?'返回':'下一步 · ')+labels[next]);
-    if(i===2){
-      const codes=AnbeiSmart.candidates;
-      $('practiceFromScan').innerHTML='当前筛选 '+codes.length+' 只 · 手动练习　'+codes.slice(0,5).map(c=>'<button class="link" data-dstock="'+c+'">'+Boards.stocks.get(c).n+'</button>').join('　');
-    }
+    if(i>=2){const codes=sharedCodes('scan');importScan.disabled=!codes.length;updateShared(i);}
   };
-  $('smart-panel-paper').insertAdjacentHTML('afterbegin','<div class="panel" id="practiceFromScan"></div>');
-  $('qAuthors').insertAdjacentHTML('beforebegin','<div class="panel">从复盘进入　<button class="link" id="useScan">将当前选股名单导入独立策略副本 →</button>　固定名单存在选择偏差</div>');
-  $('useScan').onclick=()=>{
+
+
+  $('qAuthors').insertAdjacentHTML('beforebegin','<button class="link" id="useScan">将当前选股名单导入独立策略副本 →</button>');
+  const pool=$('deskBacktest')?.querySelector('select');
+  if(pool){
+    pool.add(new Option('智能选股 · 当前完整名单','scan'));
+    pool.add(new Option('手动模拟 · 历史成交股','manual'));
+    pool.parentElement.insertAdjacentHTML('afterend','<p>当前名单和手动成交股按固定池回测，存在选择偏差，不代表历史当时的入选结果。</p>');
+  }
+  const importScan=$('useScan');
+  importScan.onclick=()=>{
     if(!AnbeiSmart.candidates.length||$('qCopy').disabled)return;
     $('qCopy').click();$('qMode').value='custom';$('qMode').dispatchEvent(new Event('input',{bubbles:true}));$('qPicks').click();
   };
   document.addEventListener('click',e=>{
     const stage=e.target.closest('[data-flow]')?.dataset.flow;
-    if(stage){if(stage==='smart'&&document.body.dataset.stage==='learn')AnbeiSmart.selectMode('anbei');go(stage);}
+    if(stage){if(stage==='smart'&&document.body.dataset.stage==='learn'){AnbeiSmart.selectMode('anbei');AnbeiSmart.chooseView('');}go(stage);}
   });
   feedback();window.flowUpdate();
 })();

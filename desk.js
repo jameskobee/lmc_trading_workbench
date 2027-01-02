@@ -74,7 +74,12 @@
       if(start.value<start.min)start.value=start.min;
       if(end.value<=start.value)end.value=day;
     };
-    form.onsubmit=e=>{e.preventDefault();window.runAnbei(start.value,end.value,pool.value==='market');};
+    form.onsubmit=e=>{
+      e.preventDefault();
+      const kind=pool.value, codes=['scan','manual'].includes(kind)?window.sharedCodes(kind):null;
+      if(codes&&!codes.length){alert('当前名单为空，请先选股或完成手动模拟。');return;}
+      window.runAnbei(start.value,end.value,kind==='market',codes,codes?(kind==='scan'?$('#smartMode').textContent:'手动模拟成交股')+' · '+day+' · '+codes.length+' 只':'');
+    };
   }
   render();
   const board=$('#boardMembers'),find=$('#stockLookup input'),sector=$('#boardLookup input');

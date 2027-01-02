@@ -99,3 +99,14 @@
 #flowStep span{order:3;width:100%}
 #nav{gap:12px}
 }
+
+#nav{gap:clamp(10px,1.1vw,20px);min-width:0}
+#nav button{flex:none}
+#extraTools{width:88px;flex:none}
+#nav [data-k=learn]{border-left:1px solid var(--edge);padding-left:14px}
+#sharedPool details{margin:10px 0}
+#sharedPool summary{cursor:pointer;color:var(--blue)}
+.flow-shared{display:flex;gap:12px;flex-wrap:wrap;align-items:center;margin:12px 0}
+.flow-shared small{color:var(--dim)}
+
+#sharedPool h3{font-size:15px}#sharedPool p{font-size:13px;color:var(--dim)}#practiceFromScan{margin-bottom:8px}

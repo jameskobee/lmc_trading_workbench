@@ -91,7 +91,7 @@
     a.href=URL.createObjectURL(new Blob([JSON.stringify({unit:'金额单位为分',...read()},null,2)],{type:'application/json'}));
     a.download='模拟交易.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000);
   };
-  window.Paper={codes,open,render,visible:()=>dialog.open?[order.code]:$('Stats').getClientRects().length?codes():[]};
+  window.Paper={review:()=>{const x=read();return {profit:x.profit,trades:x.trades.slice()};},codes,open,render,visible:()=>dialog.open?[order.code]:$('Stats').getClientRects().length?codes():[]};
   setInterval(()=>{if(dialog.open&&!!order.q!==!!quote(order.code))update();if(!dialog.open&&$('Stats').getClientRects().length)render();},4000);
   window.addEventListener('storage',render);render();
 })();

@@ -468,11 +468,11 @@ def handle_data(context, data):
     };
   }
   if(authors.length)showAuthor();
-  window.runAnbei=(start,end,market)=>{
+  window.runAnbei=(start,end,market,codes,label)=>{
     if(pending){window.__wbGoto('quant');return message('已有回测正在执行。');}
     const a=authors.find(x=>x.name==='南京路彼岸'),v=a.versions.find(x=>x.version==='1.0.0');
     save();
-    add({...fresh(3),name:a.name+' · '+v.name+' v'+v.version,source:v.source,universe:v.pool,
+    add({...fresh(3),name:a.name+' · '+v.name+' v'+v.version+(label?' · '+label:''),source:v.source,universe:codes?codes.join(' '):v.pool,
       poolMode:market?'market':'custom',start,end});
     window.__wbGoto('quant');
     run();

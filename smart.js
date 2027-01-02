@@ -370,6 +370,7 @@
     }
     res.sort(function (a, b) { return b.score - a.score; });
     totalResults = res.length;
+    try{localStorage.setItem('wb-scan-mode',JSON.stringify({mode:currentMode,view:currentView}));}catch{}
     selectedCodes=res.map(r=>r.x.c);
     lastResults = res.slice(0, 60);
     renderResults();
@@ -461,6 +462,13 @@
   // 初始化
   if ($('#modeList')) {
     loadState();
+    try {
+      const saved=JSON.parse(localStorage.getItem('wb-scan-mode'));
+      if(saved && MODES.some(m=>m.id===saved.mode)){
+        currentMode=saved.mode;
+        currentView=getViews().some(v=>v.id===saved.view)?saved.view:'';
+      }
+    }catch{}
     buildModeList();
     buildViewList();
     buildCustomRules();
@@ -478,7 +486,7 @@
     get candidates() { return selectedCodes.slice(); },
     run: runScan, modes: MODES, indicators: INDICATORS,
     applyTheme: applyTheme, applyTag: applyTag, clearTheme: clearTheme,
-    selectMode: selectMode, get currentMode() { return currentMode; },
+    chooseView, selectMode: selectMode, get currentMode() { return currentMode; },
     get currentView() { return currentView; },
     get views() { return getViews(); },
     get custom() { return custom; }

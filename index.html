@@ -21,12 +21,16 @@
     <b>工作台 <small>V8</small></b>
   </button>
   <nav id="nav" aria-label="主导航">
-    <button data-k="home" class="on">总览</button>
-    <button data-k="learn">01 学习</button>
-    <button data-k="smart">02 选股</button>
-    <button data-k="paper">03 模拟交易</button>
-    <button data-k="review">04 复盘</button>
-    <button data-k="quant">05 回测</button>
+    <button data-k="home" class="on">首页</button>
+    <button data-k="tool" data-tool="cockpit">市场看板</button>
+    <button data-k="tool" data-tool="jin10">全球快讯</button>
+    <button data-k="learn">模式学习</button>
+    <button data-k="smart">智能选股</button>
+    <button data-k="paper">模拟交易</button>
+    <button data-k="review">交易复盘</button>
+    <button data-k="quant">模式回测</button>
+    <button data-k="tool" data-tool="daily">智能分析</button>
+    <button data-k="tool" data-tool="race">腾龙专股</button>
     <select id="extraTools" aria-label="辅助工具"><option value="">辅助工具</option><option value="lab">参数研究</option></select>
   </nav>
   <div class="actions">
@@ -88,7 +92,7 @@
   <section class="view" id="view-quant">
     <button class="link" data-goto="lab">比较回暖门槛与选股顺序 →</button>
     <div class="q-heading">
-      <h2>历史回测</h2>
+      <h2>模式回测</h2>
       <select id="qLibrary" aria-label="我的策略"></select>
       <button id="qNew" class="btn-ghost sm">＋ 新建策略</button>
       <button id="qCopy" class="link">复制</button>

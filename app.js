@@ -88,13 +88,13 @@
   var TOOLS = [
     { id: 'cockpit', name: '市场看板', icon: '▦', desc: '指数、板块、资金流全景，判断当前市场温度' },
     { id: 'tracker', name: '国家队跟踪', icon: '◈', desc: '跟踪主力与机构资金动向、持仓变化' },
-    { id: 'jin10', name: '金十增强', icon: '◉', desc: '财经快讯与实时资讯增强' },
+    { id: 'jin10', name: '全球快讯', icon: '◉', desc: '财经快讯与实时资讯增强' },
     { id: 'chan', name: '缠论看盘', icon: '⌁', desc: '缠论结构化看盘与买卖点辅助' },
     { id: 'daily', name: '智能分析', icon: '✦', desc: '每日智能复盘与个股分析' },
     { id: 'pattern', name: '诊断个股', icon: '◎', desc: '输入个股代码做多维诊断' },
     { id: 'race', name: '腾龙专股', icon: '◆', desc: '腾龙股份 · 行情与走势' }
   ];
-  TOOLS.forEach(t=>$('#extraTools').add(new Option(t.name,t.id)));
+  TOOLS.filter(t=>!document.querySelector('#nav [data-tool="'+t.id+'"]')).forEach(t=>$('#extraTools').add(new Option(t.name,t.id)));
   $('#extraTools').onchange=function(){
     const id=this.value;this.value='';
     if(id==='lab')goto('lab');else if(id)openTool(id);
