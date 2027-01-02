@@ -173,3 +173,13 @@
  .market-line #heroIndexes{display:grid;grid-template-columns:repeat(3,1fr);width:100%;gap:4px;text-align:center;font-size:12px}
  .market-line #heroIndexes b{display:block;margin:5px 0}
 }
+.d1{margin:16px 0;min-width:0;line-height:1.7}
+.d1-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(128px,1fr));gap:10px}
+.d1-grid div{background:var(--panel2);padding:12px;border-radius:9px}
+.d1 small,.d1 label{color:var(--dim)}
+.d1 strong{display:block;font-size:19px;font-variant-numeric:tabular-nums}
+.d1 table{width:100%;white-space:nowrap;font-size:14px;border-collapse:collapse}
+.d1 td,.d1 th{text-align:left;padding:8px;border-bottom:1px solid var(--line)}
+.d1 summary{cursor:pointer;font-weight:600;padding:9px 0}
+.d1 form{display:flex;gap:12px;align-items:end;flex-wrap:wrap;margin:16px 0}
+.d1 input,.d1 select{display:block;padding:7px;max-width:180px;border:1px solid var(--line);border-radius:6px;background:var(--panel2);color:inherit}

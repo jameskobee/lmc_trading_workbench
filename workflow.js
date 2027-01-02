@@ -47,8 +47,6 @@
   }
   if($('learning'))$('learning').hidden=true;
 
-  $('view-learn').before($('flowStep'));
-  const info=['复核作者观点与反例，再用同一模式筛选。','查看周期与主线，核对入选名单。','当前筛选可用于手动练习。自动账户沿用前日评分前 30。','核对昨日名单、成交与缺测，再选择回测区间。','回测完成后，最新结果会出现在学习页。'];
   let result;
   try{result=JSON.parse(localStorage.getItem('wb-feedback-v1'));}catch{}
   function feedback(){
@@ -97,11 +95,7 @@
     if(i===4)$('qAuthors').before(shared);
   }
   window.flowUpdate=()=>{
-    const i=stages.indexOf(document.body.dataset.stage),bar=$('flowStep');
-    bar.hidden=i<0;
-    if(i<0)return;
-    const next=(i+1)%5;
-    bar.innerHTML='<button class="link" data-flow="'+stages[(i+4)%5]+'">← '+labels[(i+4)%5]+'</button><span>0'+(i+1)+' / 05　'+info[i]+'</span>'+action(next,(i===4?'返回':'下一步 · ')+labels[next]);
+    const i=stages.indexOf(document.body.dataset.stage);
     if(i>=2){const codes=sharedCodes('scan');importScan.disabled=!codes.length;updateShared(i);}
   };
 

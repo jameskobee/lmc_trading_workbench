@@ -43,7 +43,6 @@
 <main>
   <section class="view" id="view-learn"><div id="lesson"></div></section>
   <section class="view" id="view-review"><div id="report"></div></section>
-  <div id="flowStep" hidden></div>
   <div class="live-strip"><span id="liveStatus">正在核验行情…</span><button class="link" id="liveRefresh">刷新报价</button><details><summary>估分说明</summary><p>盘中每 10 秒尝试更新当前可见股票。超过 90 秒未核实则回退到收盘快照。估分按最新价重算趋势、新高和价格风险，其他因子沿用收盘值。选股排序、历史和回测使用正式分。缺行情、昨收不符或日线不足时只显示正式分。</p></details></div>
   <section class="view on" id="view-home">
     <div class="harbor">
@@ -85,7 +84,7 @@
         <button data-goto="tool" data-tool="cockpit">市场看板　↗</button>
       </div>
     </div>
-    <nav id="journey" aria-label="交易流程"></nav>
+    <nav id="journey" aria-label="交易工具"></nav>
     <div class="market-line"><div id="heroIndexes"></div><span id="snap-date"></span></div>
     <details class="market-more"><summary>市场详情</summary>
     <div class="overview">
@@ -509,6 +508,7 @@
 <script src="parameter-data.js"></script>
 <script src="parameter.js"></script>
 <script src="review-data.js"></script><script src="desk.js"></script><script src="workflow.js"></script>
+<script src="system-data.js"></script><script src="system-v1.js"></script><script src="system-view.js"></script>
 <script defer src="https://cdn.jsdelivr.net/npm/@tencent-ai/workbuddy-cloud-sdk@dev/lib/index.global.js"></script>
 <script defer src="cloud-config.js"></script>
 <script defer src="ai.js"></script>
