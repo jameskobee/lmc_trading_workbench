@@ -18,27 +18,6 @@
     'M3 3V21H21M7 16L11 11L14 14L21 6M16 6H21V11'
   ];
   $('journey').innerHTML=stages.map((s,i)=>'<button data-flow="'+s+'"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="'+icons[i]+'"/></svg>'+labels[i]+'</button>').join('');
-  $('lesson').innerHTML=heading('模式学习','')+'<article class="panel"><h3>上一轮回测</h3><p class="feedback"></p><h3>本轮观察重点</h3><p id="learnNote"></p>'+action(1,'按彼岸模式选股')+'</article>';
-  const mode=AnbeiSmart.modes.find(m=>m.id==='anbei');
-  const views=document.createElement('div');
-  views.className='flow-shared';
-  views.textContent='选择选股视角';
-  for(const v of [{id:'',name:'模式底线'},...mode.views]){
-    const btn=document.createElement('button');
-    btn.className='link';btn.textContent=v.name;btn.title=v.desc||mode.name;
-    btn.onclick=()=>{AnbeiSmart.selectMode(mode.id);AnbeiSmart.chooseView(v.id);go('smart');};
-    views.append(btn);
-  }
-  $('lesson').append(views);
-  const rules=document.createElement('article');
-  rules.className='panel';
-  const version=author.versions.find(v=>v.version==='1.0.0');
-  if(version){
-    const title=document.createElement('h3');title.textContent=version.name+' · v'+version.version;rules.append(title);
-    for(const rule of version.rules){const p=document.createElement('p');p.textContent=rule;rules.append(p);}
-    $('lesson').append(rules);
-  }
-  $('learnNote').textContent=author.publicSummary||'等待复核';
   $('report').innerHTML=heading('交易复盘',action(4,'进入回测'))+
     '<div class="panel"><h3>模拟账户对照</h3><p>A 累计 '+pct(a.equity/1e7-1)+'　·　B 累计 '+pct(b.equity/1e7-1)+'　·　B 有效采样 '+b.valid+'/6</p><div id="dailyEvidence"></div></div>'+
     '<div class="panel"><h3>验证交易假设</h3><p>昨日评分前 30 相对市场超额 '+delta+'。用不同历史区间检验抗跌后领涨策略，观察弱市与修复期的表现。</p><div id="reviewRange"></div><button class="link" data-flow="lab">比较参数与失败样本 →</button></div>';

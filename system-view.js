@@ -23,7 +23,6 @@
  add('smart-panel-scan',head+'<div class="flow-shared"><button class="link" data-flow="quant">模式回测</button><button class="link" data-flow="lab">策略研究</button><button class="link" data-flow="review">交易复盘</button></div>'+'<details><summary>昨日相对强势池，按今日涨幅排列 · '+d.candidates.length+' 只</summary>'+d.candidates.map(x=>stock(x.code)+' '+pct(x.r)).join('　')+'</details><p>自主日线实验与下方彼岸评分、A/B 对照分别记账。</p>');
  add('smart-panel-paper',summary+table(['独立模拟','净资产（元）','当前回撤'],d.accounts.map(x=>[x.name==='auto'?'自主组合':x.name,money(x.equity),pct(x.dd)])));
  const rules='<h3>日线强势池 · D1.0</h3><p>自主研究假设，处于前向观察期。昨日涨幅高于均值且四日涨幅为正，按四日涨幅取前 30。昨日上涨占比不超过 40% 且均值为负时归为修复，其余归为延续。今日上涨占比至少 60%、均值为正且池内领涨股上涨才登记买入。</p><p>单票试仓 20%，破五日线、持仓亏损达 6% 或账户回撤达 10% 登记退出。账户触及回撤限制时暂停开仓。次日开盘按百股模拟，单边综合成本 10 基点，全天单价或缺价不成交。实际开盘排队、冲击成本及历史退市样本未完整覆盖。</p>';
- $('lesson').insertAdjacentHTML('beforeend','<article class="panel d1">'+rules+'</article>');
  add('report',head+'<h3>前日观察池的次日表现</h3><p>开盘至收盘等权收益，剔除缺价及全天单价。仅作机会对照，不计入账户。</p>'+(d.review.length?table(['日期','前日判断','执行','账户日盈亏（元）','有效数','平均涨跌'],d.review.map(x=>[x.day,x.reason,x.execution,money(x.pnl),x.n+"/"+x.size,pct(x.avg)])):'等待第二个记录日'));
  const ref=d.experiments[2],half=d.experiments.find(x=>x.p.weight===10);
  const diagnosis='<p>默认版已平仓 '+ref.full.n+' 笔，亏损 '+ref.losses+' 笔。'+ref.byMode.map(x=>x.mode+' '+x.n+' 笔，共 '+money(x.pnl)+' 元').join('　')+'。</p>'+

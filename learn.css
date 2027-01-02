@@ -1,0 +1,22 @@
+#lesson{max-width:1080px;margin:0 auto;padding:16px 0 40px;line-height:1.8}
+.learn-heading{padding:20px 4px 24px}
+.learn-heading small,.learn-evidence small,.learn-idea>small{color:var(--dim)}
+.learn-heading h1{font-size:clamp(28px,4vw,40px);margin:8px 0;font-family:"Songti SC","SimSun",serif}
+#lesson h2{font-size:19px;margin:0 0 14px}#lesson h3{font-size:15px;margin:8px 0}
+#lesson p{margin:8px 0;color:var(--dim);overflow-wrap:anywhere}
+.learn-section{margin-bottom:20px;padding:24px}
+.learn-grid{display:grid;grid-template-columns:1fr 1fr;gap:20px;margin-top:22px}
+.learn-idea{padding:18px;background:var(--panel2);border-radius:12px}
+#lesson details{border-top:1px solid var(--edge);padding:14px 0}
+#lesson summary{cursor:pointer;font-weight:600;line-height:1.7}
+#lesson ul{padding-left:22px}#lesson li{margin:10px 0}
+.learn-view{border-bottom:1px solid var(--edge);padding:12px 0}
+.learn-evidence{padding:12px 0;border-bottom:1px solid var(--edge)}
+.learn-evidence:last-child{border:0}
+.learn-table{overflow-x:auto;margin:18px 0}
+.learn-table table{width:100%;border-collapse:collapse;white-space:nowrap;font-size:13px;text-align:left;font-variant-numeric:tabular-nums}
+.learn-table caption{text-align:left;color:var(--dim);padding-bottom:8px}
+.learn-table th,.learn-table td{padding:12px;border-bottom:1px solid var(--edge)}
+#lesson button{white-space:normal;text-align:left;margin-top:8px}
+#lesson button:focus-visible,#lesson summary:focus-visible{outline:2px solid var(--cyan);outline-offset:4px}
+@media(max-width:600px){.learn-grid{grid-template-columns:1fr;gap:12px}.learn-section{padding:18px}.learn-heading{padding-top:8px}.learn-table th,.learn-table td{padding:9px}}
