@@ -46,13 +46,36 @@
   <div id="flowStep" hidden></div>
   <div class="live-strip"><span id="liveStatus">正在核验行情…</span><button class="link" id="liveRefresh">刷新报价</button><details><summary>估分说明</summary><p>盘中每 10 秒尝试更新当前可见股票。超过 90 秒未核实则回退到收盘快照。估分按最新价重算趋势、新高和价格风险，其他因子沿用收盘值。选股排序、历史和回测使用正式分。缺行情、昨收不符或日线不足时只显示正式分。</p></details></div>
   <section class="view on" id="view-home">
-    <div id="journey"></div>
-    <div class="overview-head">
-      <h1>市场概览</h1>
-      <div class="clock">北京时间 <b id="clock">--:--:--</b></div>
-      <button class="btn-primary" data-goto="tool" data-tool="cockpit">市场看板 ↗</button>
+    <div class="harbor">
+      <svg class="landscape" aria-hidden="true" viewBox="0 0 1200 360" preserveAspectRatio="xMaxYMid slice">
+        <defs>
+          <radialGradient id="dawn"><stop stop-color="#ffd79c" stop-opacity=".62"/><stop offset="1" stop-color="#ffbb95" stop-opacity="0"/></radialGradient>
+          <linearGradient id="lake" x2="0" y2="1"><stop stop-color="#94bfca"/><stop offset="1" stop-color="#214663"/></linearGradient>
+          <linearGradient id="mist"><stop stop-color="var(--shore)"/><stop offset=".31" stop-color="var(--shore)" stop-opacity=".96"/><stop offset=".73" stop-color="var(--shore)" stop-opacity="0"/></linearGradient>
+        </defs>
+        <circle cx="917" cy="159" r="244" fill="url(#dawn)"/>
+        <circle cx="917" cy="138" r="49" fill="#ffe6b3"/>
+        <path fill="#749baa" d="M0 227L546 109 651 168 715 133 780 173 838 149 933 202 1047 119 1100 147 1200 103V254H0Z"/>
+        <path fill="#4b7891" d="M0 246L600 182 703 209 789 175 847 205 894 217 984 180 1014 184 1118 117 1200 141V252H0Z"/>
+        <path fill="url(#lake)" d="M0 223H1200V360H0Z"/>
+        <path fill="#2a546e" d="M1200 109L1133 165 1088 179 1032 215 970 226 927 231 1200 240ZM0 242L507 114 630 173 699 192 756 224 856 242Z"/>
+        <path fill="none" stroke="#ffe7c1" stroke-linecap="round" opacity=".72" d="M898 232h33m-19 4h30m-59 5h41m-24 6h45m-71 7h33m9 7h39m-65 8h42m-48 10h20m28 0h14m-44 13h25"/>
+        <path fill="#16334b" d="M0 347L445 177 568 228 646 242 708 270 798 291 612 306 531 360H0ZM1200 178L1142 228 1103 239 1066 261 987 277 1040 285 1157 295 1200 306Z"/>
+        <path fill="#0d273e" d="M1200 260L1118 298 977 330 823 360H1200Z"/>
+        <path stroke="#213d51" stroke-width="2" fill="none" d="M760 98q10-1 16 7 4-10 14-11m15-20q6 0 11 5 2-6 9-8m-98 15q5-1 10 4 2-5 8-7"/>
+        <path fill="#112f45" d="M807 272h37l-9 5h-21Zm19-3v-30l-14 30Z"/>
+        <path fill="#ffeed1" d="M828 269v-37l12 37Z"/>
+        <path fill="url(#mist)" d="M0 0H1200V360H0Z"/>
+      </svg>
+      <div class="harbor-copy">
+        <div class="harbor-time">北京时间　<time id="clock">--:--:--</time></div>
+        <h1>交易工作台</h1>
+        <button data-goto="tool" data-tool="cockpit">市场看板　↗</button>
+      </div>
     </div>
-    <div class="quotes"><span id="snap-date"></span><div id="heroIndexes"></div></div>
+    <nav id="journey" aria-label="交易流程"></nav>
+    <div class="market-line"><div id="heroIndexes"></div><span id="snap-date"></span></div>
+    <details class="market-more"><summary>市场详情</summary>
     <div class="overview">
       <section class="panel">
         <div class="panel-head"><h3>涨跌分布</h3><span id="sample"></span></div>
@@ -77,6 +100,7 @@
         </div>
       </section>
     </div>
+    </details>
   </section>
 
   <section class="view" id="view-lab">

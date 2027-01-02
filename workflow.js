@@ -10,9 +10,14 @@
   const desc=['待复核 '+(author.pending+author.removed)+' 条','彼岸默认模式','A、B 独立记账','昨日评分前 30 超额','全市场策略收益'];
   const action=(i,text)=>'<button class="link" data-flow="'+stages[i]+'">'+text+' →</button>';
   const heading=(title,sub)=>'<div class="flow-title"><div><small>南京路彼岸　/　'+day+' 收盘</small><h1>'+title+'</h1></div>'+sub+'</div>';
-  $('journey').innerHTML=heading('交易流程',action(0,'从学习开始'))+
-    '<div class="flow-track">'+stages.map((s,i)=>'<button data-flow="'+s+'"><span>0'+(i+1)+'　'+labels[i]+'</span><strong>'+values[i]+'</strong><small>'+desc[i]+'</small></button>').join('')+'</div>'+
-    '<div class="flow-return"><span>↩　回测结果带回下一轮学习</span><b class="feedback"></b></div>';
+  const icons=[
+    'M12 6Q7 3 2 5V19Q7 17 12 20Q17 17 22 19V5Q17 3 12 6V20',
+    'M17 10A7 7 0 1 1 3 10A7 7 0 1 1 17 10M15 15L21 21M6 12L9 9L11 11L14 8',
+    'M5 3V7M5 15V21M3 7H7V15H3ZM12 3V10M12 18V21M10 10H14V18H10ZM19 3V6M19 13V21M17 6H21V13H17Z',
+    'M3 10A9 9 0 1 1 5 18M3 4V10H9M12 7V12L16 14',
+    'M3 3V21H21M7 16L11 11L14 14L21 6M16 6H21V11'
+  ];
+  $('journey').innerHTML=stages.map((s,i)=>'<button data-flow="'+s+'"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="'+icons[i]+'"/></svg>'+labels[i]+'</button>').join('');
   $('lesson').innerHTML=heading('模式学习','')+'<article class="panel"><h3>上一轮回测</h3><p class="feedback"></p><h3>本轮观察重点</h3><p id="learnNote"></p>'+action(1,'按彼岸模式选股')+'</article>';
   const mode=AnbeiSmart.modes.find(m=>m.id==='anbei');
   const views=document.createElement('div');
