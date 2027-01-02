@@ -12,7 +12,7 @@ function showDay(){
  const labels=['上涨占比','回暖幅度','大涨占比','昨日大涨股翻红','连续大涨','行业上涨','昨日强股翻红','指数量能']
  $('labCase').innerHTML=`<article><h3>收盘上涨占比 ${pct(d.breadth)}　${d.delta>=0?'+':''}${(100*d.delta).toFixed(2)} 个百分点</h3><p>${b}</p>
  <h4>昨日评分前 30，按今天涨幅展示前 5 名</h4>
- ${d.leaders.map(([n,c,v,a,r])=>`<div class="lrow"><b>${n}</b><span>${pct(v)}</span><span>${[!a&&'未入抗跌名单',r&&'风险标记',v<=0&&'未上涨'].filter(Boolean).join(' · ')||'个股条件通过'}</span></div>`).join('')||'首日建立名单'}
+ ${d.leaders.map(([n,c,v,a,r])=>`<div class="lrow"><button class="link" data-dstock="${c}">${n}</button><span>${pct(v)}</span><span>${[!a&&'未入抗跌名单',r&&'风险标记',v<=0&&'未上涨'].filter(Boolean).join(' · ')||'个股条件通过'}</span></div>`).join('')||'首日建立名单'}
  <p>全段回放 · 60% 门槛下，先看第一名 → <b>${orders[0]}</b>，先过滤 → <b>${orders[1]}</b>。待买卖指下个交易日尝试撮合。</p></article>
  <details><summary>市场情绪 ${sum(d.parts).toFixed(2)} / 100 · 查看八项得分</summary>
  ${labels.map((l,j)=>`<div class="lrow"><span>${l}</span><progress value="${d.parts[j]}" max="${j<4?15:10}"></progress><span>${d.parts[j].toFixed(2)} / ${j<4?15:10}</span></div>`).join('')}

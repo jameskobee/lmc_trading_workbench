@@ -64,3 +64,17 @@ window.WB_MODES = [
     custom: true
   }
 ];
+
+// 网页筛选与每日冻结名单共用条件。
+window.passModeParams = function passParams(x, p) {
+    var rpsMin = p.rps != null ? p.rps : 50;
+    if (x.r50 < rpsMin || x.r120 < rpsMin || x.r250 < rpsMin) return false;
+    if (p.aboveMa && !x.ma) return false;
+    if (p.newHigh && !x.nh) return false;
+    if (p.vcp && !x.vc) return false;
+    if (p.resist && x.rs < p.resist) return false;
+    if (p.sectorRed && x.sr < p.sectorRed) return false;
+    if (p.maxR20 && x.r20 > p.maxR20) return false;
+    if (p.minCap && x.nmc < p.minCap) return false;
+    return true;
+  };

@@ -210,7 +210,7 @@
     var list = STOCKS.filter(function (s) {
       if (state.style !== '全部' && s.style !== state.style) return false;
       if (!cond.f(s)) return false;
-      if (q && (s.code + s.name + s.sector + s.theme).toLowerCase().indexOf(q) < 0) return false;
+      if (q && (s.code + s.name + Boards.labels(s.code).join(' ')).toLowerCase().indexOf(q) < 0) return false;
       return true;
     }).sort(sort.f);
     return list;
@@ -218,12 +218,12 @@
 
   function cardHtml(s) {
     var up = s.change >= 0;
-    var tags = [];
+    var tags = ['<span class="tag">'+Boards.industry(s.code)+'</span>'];
     if (s.rps50 >= 95 && s.rps120 >= 95 && s.rps250 >= 95) tags.push('<span class="tag hot">严格三线红</span>');
     else if (s.rps50 >= 87 && s.rps120 >= 87 && s.rps250 >= 87) tags.push('<span class="tag hot">三线红</span>');
     if (s.newHigh) tags.push('<span class="tag">创新高</span>');
     if (s.vcp) tags.push('<span class="tag">VCP</span>');
-    if (s.sectorRed >= 2) tags.push('<span class="tag rps">' + s.sector + '共振</span>');
+    if (s.sectorRed >= 2) tags.push('<span class="tag rps">评分行业共振</span>');
     if (s.resist > 1) tags.push('<span class="tag">抗跌</span>');
 
     return '<div class="card" data-code="' + s.code + '">' +
@@ -281,10 +281,10 @@
       '<div class="dh-name">' + s.name + '<span class="dh-code">' + s.code.toUpperCase() + '</span> ' +
       '<button class="link paper-buy" data-star="' + s.code + '">模拟买入</button></div>' +
       '<div class="dh-price ' + cls(s.change) + '">' + fmt(s.price) + ' <span style="font-size:15px">' + sign(s.change) + '%</span></div>' +
+      Boards.detail(code) + '<section id="stockChart" aria-label="历史行情">正在加载 K 线…</section>' +
       '<div class="dh-score"><b>' + s.score + '</b><span>综合分 · ' + (s.style || '—') + '</span></div>' +
       window.ScoreView.detail(code) +
-      '<div class="dsec"><h4>模式命中依据</h4><div class="dreason">' + s.reason + '<br><span class="muted">行业：' + (s.sector || s.theme || '—') + '　板块共振：' + s.sectorRed + ' 家　市值：' + s.nmc + ' 亿</span></div></div>' +
-      (s.code ? '<div class="dsec"><h4>近 90 日 K 线</h4>' + sparkline(s, 500, 150, up).replace('class="spark"', 'class="dchart"') + '</div>' : '') +
+      '<div class="dsec"><h4>模式依据</h4><div class="dreason">' + s.reason + '<br><span class="muted">原评分行业（新浪） ' + (s.sector || '—') + '　共振 ' + s.sectorRed + ' 家　市值 ' + s.nmc + ' 亿</span></div></div>' +
       '<div class="dsec"><h4>辅助指标（不直接相加）</h4>' + bars + '</div>' +
       '<div class="dsec"><h4>关键指标</h4><div class="dgrid">' + [
         ['RPS50', s.rps50], ['RPS120', s.rps120], ['RPS250', s.rps250],
@@ -298,6 +298,7 @@
     $('.drawer-body').scrollTop = 0;
     $('#drawer').classList.add('open');
     $('#drawer').setAttribute('aria-hidden', 'false');
+    StockChart.mount($('#stockChart'),code);
     if (window.WorkbenchPlan) window.WorkbenchPlan.show(s, code);
     var star = $('#drawerContent [data-star]');
     star.onclick = function () { closeDetail(); window.Paper.open(star.dataset.star); };
@@ -317,7 +318,7 @@
           price: x.p, change: x.ch, rps50: x.r50, rps120: x.r120, rps250: x.r250,
           trend: x.tr, leader: x.ld, node: x.nd, score: x.sc, newHigh: !!x.nh, vcp: !!x.vc,
           resist: x.rs, sectorRed: x.sr, risk: '智能选股标的，非池内深度分析',
-          reason: '智能选股模式命中', volRatio: x.vr, turnover: x.i ? x.i.turnover : 0, aboveMa20: x.ma ? 1 : 0,
+          reason: '全市场详情，是否入选请核对当前筛选条件。', volRatio: x.vr, turnover: x.i ? x.i.turnover : 0, aboveMa20: x.ma ? 1 : 0,
           r20: x.r20, r50: x.i ? null : 0, nmc: x.nmc, kline: [], indicators: x.i || {}
     };
   }
@@ -332,10 +333,11 @@
       var band = v >= 7 ? 5 : v >= 5 ? 4 : v >= 3 ? 3 : v >= 1 ? 2 : 1;
       bins[5 + Math.sign(s.ch) * band]++;
       if (s.ch > 0) rising++;
-      if (!s.s) return;
-      var g = groups.get(s.s) || {name:s.s, sum:0, count:0};
+      var industry=Boards.industry(s.c);
+      if (industry==='未分类'||WB_SCORES.history.at(-1).stale?.[s.c]) return;
+      var g = groups.get(industry) || {name:industry, sum:0, count:0};
       g.count++; g.sum += s.ch;
-      groups.set(s.s, g);
+      groups.set(industry, g);
     });
     var labels = ['≤−7','−7~−5','−5~−3','−3~−1','−1~0','平盘','0~1','1~3','3~5','5~7','≥7'];
     var peak = Math.max.apply(null, bins) || 1;
@@ -348,6 +350,7 @@
       }).join('') + '</div><div class="axis">涨跌幅 (%)</div>' : '暂无扫描数据';
     var leaders = Array.from(groups.values()).filter(function (g) { return g.count >= 10; })
       .sort(function (a,b) { return b.sum/b.count - a.sum/a.count; }).slice(0,6);
+    $('#sectorStamp').textContent = (Boards.valid?'':'旧分类 · ')+Boards.fetched.slice(0,10)+' · 等权 ≥ 10 只';
     $('#sectors').innerHTML = leaders.map(function (g,i) {
       var avg = g.sum/g.count;
       return '<div><small>0' + (i+1) + '</small><strong>' + g.name + '</strong><span>' + g.count +

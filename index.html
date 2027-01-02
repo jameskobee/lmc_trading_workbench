@@ -11,6 +11,7 @@
 <link rel="stylesheet" href="simulation.css">
 <link rel="stylesheet" href="quant.css">
 <link rel="stylesheet" href="parameter.css">
+<link rel="stylesheet" href="desk.css">
 </head>
 <body>
 
@@ -54,7 +55,7 @@
         <div id="breadthChart"></div>
       </section>
       <section class="panel">
-        <div class="panel-head"><h3>板块涨幅榜</h3><span>等权均值 · 至少 10 只</span></div>
+        <div class="panel-head"><h3>同花顺行业涨幅榜</h3><span id="sectorStamp">等权均值 · 至少 10 只</span></div>
         <div id="sectors"></div>
       </section>
       <section class="panel shortlist">
@@ -128,12 +129,12 @@
               <option value="market">全市场 · 每日有行情的股票</option>
               <option value="score">动态选股 · 南京路彼岸历史评分</option>
               <option value="dynamic">动态选股 · 双周期相对强度</option>
-              <option value="sector">行业 · 选择一个行业</option>
+              <option value="sector">同花顺 · 行业或概念</option>
               <option value="board">交易板块 · 主板 / 创业板 / 科创板</option>
               <option value="index">指数成分 · 导入历史名单</option>
               <option value="python">策略自主选股 · Python</option>
             </select></label>
-            <label id="qSectorRow" hidden>行业<select id="qSector"></select></label>
+            <label id="qSectorRow" hidden>行业 / 概念<select id="qSector"></select></label>
             <label id="qBoardRow" hidden>交易板块<select id="qBoard"><option value="main">沪深主板</option><option value="growth">创业板</option><option value="star">科创板</option></select></label>
             <label id="qLimitRow" hidden>每天最多入池<select id="qLimit"><option>10</option><option>30</option><option>50</option><option>100</option><option value="0">全部符合条件的股票</option></select></label>
             <div id="qIndexRow" hidden><label>成分历史 CSV · 每行填写生效日,股票代码<input type="file" id="qMembers" accept=".csv,.txt"></label><small id="qFileInfo"></small></div>
@@ -172,6 +173,12 @@
     </div>
 
     <div class="smart-panel on" id="smart-panel-scan">
+      <section id="anbeiDesk" class="panel" aria-label="彼岸收盘复盘"></section>
+      <div class="desk-find">
+        <form id="stockLookup"><input type="search" placeholder="股票名称 / 代码" aria-label="全市场个股查询" list="stockHints" required><datalist id="stockHints"></datalist><button>看 K 线</button></form>
+        <form id="boardLookup"><input type="search" placeholder="同花顺行业 / 概念" aria-label="行业或概念" list="boardHints" required><datalist id="boardHints"></datalist><button>查看成分</button></form>
+      </div>
+      <section id="boardMembers" hidden class="panel"></section>
       <section id="focus" class="panel"></section>
       <div class="smart-layout">
         <div class="panel mode-panel">
@@ -424,7 +431,9 @@
 <script src="market.js"></script>
 <script src="score-data.js"></script>
 <script src="score-view.js"></script>
-<script src="quant-catalog.js"></script><script src="candles.js"></script><script src="app.js"></script>
+<script src="quant-catalog.js"></script>
+<script src="boards-data.js"></script><script src="boards.js"></script>
+<script src="candles.js"></script><script src="history.js"></script><script src="stock-chart.js"></script><script src="app.js"></script>
 <script src="modes.js"></script>
 <script src="nodes.js"></script>
 
@@ -459,6 +468,7 @@
 <script src="paper.js"></script>
 <script src="parameter-data.js"></script>
 <script src="parameter.js"></script>
+<script src="review-data.js"></script><script src="desk.js"></script>
 <script defer src="https://cdn.jsdelivr.net/npm/@tencent-ai/workbuddy-cloud-sdk@dev/lib/index.global.js"></script>
 <script defer src="cloud-config.js"></script>
 <script defer src="ai.js"></script>

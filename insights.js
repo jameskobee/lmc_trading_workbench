@@ -168,7 +168,7 @@
       return '<div class="turn-row"><span>' + esc(t.date) + '</span><b>' + esc(t.from) + '</b> → <b style="color:' + (PHASE_COLOR[t.to] || '') + '">' + esc(t.to) + '</b></div>';
     }).join('') || '<div class="muted">暂无拐点。</div>';
     var v = D.volumeForecast || {};
-    $('#volumeState').textContent = (v.state || '--') + ' · 量比 ' + n(v.ratio).toFixed(2);
+    $('#volumeState').textContent = '上证指数 · '+(v.state || '--') + ' · 量比 ' + n(v.ratio).toFixed(2);
     $('#volumeForecast').innerHTML = '<div class="vf-big">' + yi(v.mid) + '<small> 亿（中值情景）</small></div>' +
       '<div class="vf-bars">' + [
         ['保守', v.low], ['中值', v.mid], ['放量', v.high]

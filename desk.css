@@ -1,0 +1,72 @@
+#anbeiDesk,.desk-find,#boardMembers,#stockChart,.board-detail{font-variant-numeric:tabular-nums}
+#anbeiDesk{padding:18px 22px 12px}
+.desk-head,.desk-label,.k-tools,.desk-find,.desk-find form,#deskBacktest,.k-more{display:flex;align-items:center;gap:10px}
+.desk-head,.desk-label{justify-content:space-between}
+.desk-head h3{font-size:16px}
+.desk-head small,.desk-label small,.desk-phase small,#stockChart small,.board-detail small,.board-grid small{font-weight:400;font-size:12px;color:var(--dim)}
+.desk-head small{margin-left:12px}
+.desk-body{display:grid;grid-template-columns:minmax(280px,2fr) minmax(460px,3fr);gap:26px;margin:16px 0}
+.desk-body>div+div{padding-left:26px;border-left:1px solid var(--edge)}
+.desk-label{font-size:14px;font-weight:600;line-height:24px}
+.desk-phase{font-size:21px;color:var(--dim);margin:3px 0}
+.desk-phase b{color:var(--ink);font-size:26px}
+.desk-trend{height:49px;display:flex;border-bottom:1px solid var(--edge)}
+.desk-trend button{flex:1;display:flex;align-items:end;justify-content:center;height:100%;padding:0}
+.desk-trend i{width:72%;border-radius:2px 2px 0 0;opacity:.78}
+.desk-trend button:hover i,.desk-trend button:last-child i{opacity:1}
+#cycleRead,.desk-lines,.desk-flow button,#anbeiDesk details,.board-detail,.k-legend{color:var(--dim);font-size:12px}
+#cycleRead{margin-top:8px}
+.desk-lines>div{display:grid;grid-template-columns:minmax(90px,1fr) 1.55fr 1.3fr;align-items:center;border-bottom:1px solid var(--edge2);min-height:41px;gap:6px}
+.desk-lines>div:last-child{border:0}
+.line-name,.desk-stock{padding:3px 0;text-align:left;color:var(--blue)}
+.line-name{color:var(--ink);font-size:14px;font-weight:600}
+.desk-stock{margin-right:7px}
+.desk-flow{display:grid;grid-template-columns:repeat(5,1fr);padding:12px 0;background:var(--panel2);border-radius:6px;margin-bottom:8px}
+.desk-flow button{text-align:left;padding:0 14px}
+.desk-flow button+button{border-left:1px solid var(--edge)}
+.desk-flow b{display:block;font-size:14px;color:var(--ink);margin-top:4px}
+.desk-flow button:hover b,.line-name:hover,#anbeiDesk summary:hover,.board-grid button:hover{color:var(--blue)}
+#anbeiDesk summary,.board-detail summary{cursor:pointer;padding:5px 0}
+#anbeiDesk details p{line-height:1.85;color:var(--ink);padding:6px 0;font-size:13px}
+.desk-find{margin-bottom:16px}
+.desk-find form{flex:1;min-width:0}
+.desk-find input{flex:1}
+.desk-find input,#deskBacktest input,#deskBacktest select,.k-more input{padding:8px 12px;color:var(--ink);background:var(--panel);border:1px solid var(--edge);min-width:0;border-radius:5px;font:inherit}
+.desk-find button,#deskBacktest button,.k-more button,.board-tag{font-size:13px;color:var(--blue);background:color-mix(in srgb,var(--blue) 10%,var(--panel));padding:8px 14px;border-radius:5px;white-space:nowrap}
+#deskBacktest,.k-more{flex-wrap:wrap;margin:8px 0}
+.board-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:6px;max-height:290px;overflow:auto;margin-top:12px}
+.board-grid button{background:var(--panel2);padding:8px;border-radius:5px;text-align:left}
+.board-grid small{display:block}
+.board-detail{margin:6px 0 10px}
+.board-tag{padding:4px 7px;margin:2px}
+.drawer-body{width:min(750px,100%);padding:24px}
+.dh-price{font-size:28px;margin:6px 0}
+#stockChart{background:var(--panel);padding:12px;border:1px solid var(--edge);border-radius:8px;font-size:13px}
+.k-tools{gap:4px;flex-wrap:wrap}
+.k-tools button{padding:4px 10px;color:var(--dim);border-radius:4px}
+.k-tools button.chosen,.k-tools button:hover{color:var(--blue);background:var(--panel2)}
+.k-tools button[data-ind]{margin-left:auto;color:var(--amber)}
+.k-quote{line-height:1.7;margin:8px 0 4px}
+.k-graph{touch-action:pan-y;cursor:crosshair}
+#stockChart [type=range]{width:100%;accent-color:var(--accent);margin:0}
+.k-more input,.k-more button{padding:5px 8px}
+.k-more span{font-size:12px;color:var(--amber)}
+@media(max-width:1050px){
+.desk-body{grid-template-columns:1fr;gap:15px}
+.desk-body>div+div{padding:12px 0 0;border-left:0;border-top:1px solid var(--edge)}
+.desk-flow{grid-template-columns:repeat(3,1fr);row-gap:12px}
+}
+@media(max-width:650px){
+#anbeiDesk,.drawer-body{padding:13px}
+.desk-head small{display:block;margin:0}
+.desk-find{display:grid;grid-template-columns:1fr}
+.desk-lines>div{grid-template-columns:1fr 1.9fr;gap:0;padding:4px 0}
+.desk-lines>div>div{grid-column:1/-1}
+.desk-flow{grid-template-columns:1fr 1fr}
+.desk-flow button{padding:0 8px}
+.desk-flow b{font-size:12px}
+.desk-flow button:last-child{grid-column:1/-1}
+.k-tools button{padding:4px 6px}
+#stockChart{padding:7px;font-size:12px}
+.k-legend{font-size:11px}
+}

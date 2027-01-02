@@ -49,7 +49,8 @@ svg{width:100%;height:210px;margin-top:16px}p{background:#eef6ff;padding:12px;bo
 summary{cursor:pointer;color:#215fa0}
 </style>
 <section><header><h2>日 K 线</h2><div id="period"><button>20日</button> <button class="active">60日</button> <button>120日</button></div></header>
-<div id="chart">正在读取工作台日线…</div><div id="levels"></div></section>
+<div id="chart">正在读取工作台日线…</div><div id="levels"></div>
+<button onclick="if(parent!==window && parent.AnbeiDetail)parent.AnbeiDetail('sh603158');else location.href='../#stock/sh603158'">查看日周月 K 线与同花顺板块</button></section>
 <footer>日线随工作台更新。报价可能延迟，交易前请核对券商行情。均线和高低点仅供观察。</footer>
 <script src="../quant-catalog.js"></script><script src="../candles.js"></script>
 <script>

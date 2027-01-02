@@ -127,7 +127,10 @@ def handle_data(context, data):
     const list=pool(), count=dates.filter(d=>d>=$('Start').value&&d<=$('End').value).length;
     const minimum=QuantUniverse.minimum($('Mode').value);
     $('Start').min=$('End').min=minimum;
-    $('Range').textContent=minimum+' 至 '+end+' 可用 · 已选 '+count+' 个交易日';
+    const extended=$('Mode').value==='custom'&&$('Start').value<dates[0];
+    $('Range').textContent=extended?'联网取历史日线 · 按上证交易日核验，缺失则停止':
+      '本地分片 '+(minimum<dates[0]?dates[0]:minimum)+' 至 '+end+' · '+count+' 个交易日'+
+      ($('Mode').value==='custom'?' · 可输入更早日期联网回测':'');
     QuantUniverse.resolve(current,list,names);
     $('Periods').children[1].disabled=minimum>dates.at(-120);
     $('Periods').children[0].disabled=minimum>dates.at(-30);
@@ -271,6 +274,15 @@ def handle_data(context, data):
     const [head,rows]=datasets[k];
     $('Output').innerHTML='<div class="q-row"><strong>'+esc(r.req.name)+' · '+r.curve[0][0]+' — '+r.curve.at(-1)[0]+'</strong><button id="qCsv" class="link">导出 CSV</button></div>'+
       (rows.length?table(head,rows):'<p>本次没有对应记录。</p>')+(k==='logs'&&r.omitted?'<p>另有 '+r.omitted+' 行日志未显示。</p>':'');
+    if(k==='trades'||k==='positions'){
+      for(const cell of $('Output').querySelectorAll('td')){
+        const c=cell.textContent.slice(-8).toLowerCase();
+        if(!names.has(c))continue;
+        const button=document.createElement('button');
+        button.className='link';button.dataset.dstock=c;button.textContent=cell.textContent;
+        cell.replaceChildren(button);
+      }
+    }
     $('Csv').onclick=()=>download(k+'.csv','\uFEFF'+[head,...rows].map(row=>row.map(v=>{
       let text=String(v);
       if(/^\s*[=+@-]/.test(text)&&!/^[-+][\d,.]+%?$/.test(text))text="'"+text;
@@ -300,12 +312,12 @@ def handle_data(context, data):
     if(!list.length||bad.length)return message(bad.length?'未找到行情 '+bad.join('、'):'股票池为空。',true);
     if(current.source.length>50000)return message('策略代码上限为 5 万字符。',true);
     if(!current.source.trim())return message('请先输入 Python 策略。',true);
-    if(dates.filter(d=>d>=current.start&&d<=current.end).length<2)return message('起止日期须覆盖至少两个交易日。',true);
+    const extended=current.poolMode==='custom'&&current.start<dates[0];
+    if(current.start>=current.end)return message('开始日须早于结束日。',true);
     if(location.protocol==='file:')return message('Python 回测需要 HTTP 服务，请使用已部署的在线工作台或本机 server.py。',true);
     const selected=dates.filter(d=>d>=current.start&&d<=current.end);
-    if(batch&&selected.length<6)return message('分段对比至少需要 6 个交易日。',true);
-    const ranges=batch?[0,1,2].map(i=>({start:selected[Math.floor(i*selected.length/3)],end:selected[Math.floor((i+1)*selected.length/3)-1]})):[{start:current.start,end:current.end}];
-    pending={...current,pool:list,poolLabel:label,schedule,ranges};dirty=false;running(true);message('正在启动…');
+    if(!extended&&selected.length<(batch?6:2))return message('单次回测至少 2 个交易日，分段至少 6 日。',true);
+    pending={...current,pool:list,poolLabel:label,schedule,extended,batch};dirty=false;running(true);message('正在启动…');
     try{
       worker??=new Worker('quant-worker.js');
       worker.onerror=e=>stop(e.message||'策略运行环境加载失败，请刷新后重试。');
@@ -322,11 +334,13 @@ def handle_data(context, data):
           }
           return;
         }
-        const {ranges,schedule,...snapshot}=req;
+        const {schedule,...snapshot}=req;
+        const {ranges,source}=data;
+        snapshot.poolLabel+=' · '+source;
         const records=data.results.map((v,i)=>({...v,id:uid(),time:Date.now()+i,req:{...snapshot,...ranges[i],pool:schedule?[...new Set(Object.entries(schedule).filter(([d])=>d>=ranges[i].start&&d<=ranges[i].end).flatMap(([,v])=>v))]:snapshot.pool}}));
         result=records.length===1?records[0]:{...records[0],segments:records,which:0};
         tab('outcome');
-        message('回测完成 · '+req.name+' · '+(records.length===1?result.trades.length+' 笔成交':'三个区间已分别运行')+(dirty?' · 输入已变化，报告使用启动时的参数。':''));
+        message('回测完成 · '+req.name+' · '+source+' · '+(records.length===1?result.trades.length+' 笔成交':'三个区间已分别运行')+(dirty?' · 输入已变化，报告使用启动时的参数。':''));
         document.querySelector('.q-results').scrollIntoView({block:'start',behavior:'smooth'});
         try{await dbAction('readwrite',s=>{for(const record of records)s.put(record);return {result:null};});}
         catch{message('运行完成，但本机存储不可用，未保存本次报告。',true);}
@@ -452,5 +466,14 @@ def handle_data(context, data):
     };
   }
   if(authors.length)showAuthor();
+  window.runAnbei=(start,end,market)=>{
+    if(pending){window.__wbGoto('quant');return message('已有回测正在执行。');}
+    const a=authors.find(x=>x.name==='南京路彼岸'),v=a.versions.find(x=>x.version==='1.0.0');
+    save();
+    add({...fresh(3),name:a.name+' · '+v.name+' v'+v.version,source:v.source,universe:v.pool,
+      poolMode:market?'market':'custom',start,end});
+    window.__wbGoto('quant');
+    run();
+  };
   open(current);
 })();

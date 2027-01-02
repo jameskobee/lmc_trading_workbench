@@ -26,8 +26,10 @@
     for(const [label,value] of [['累计收益',pct(r.equity/10000000-1)],['收盘最大回撤',pct(dd)],['成交',fills.length+' 笔'],['费用',money(fills.reduce((s,x)=>s+x.fee,0))+' 元']]){
       make(make(stats,'div',label),'b',value);
     }
-    make(panel,'h4',pos?pos.name+' · '+pos.qty+' 股':'空仓');
-    make(panel,'p',action);
+    if(pos)make(panel,'button',pos.name+' · '+pos.qty+' 股','link').dataset.dstock=pos.code;
+    else make(panel,'h4','空仓');
+    if(days===a&&latest.order) make(panel,'button',action,'link').dataset.dstock=latest.order.code;
+    else make(panel,'p',action);
   }
   card('A　日线账户',a,a.map(x=>x.fill).filter(Boolean),latest.order?'下一开盘模拟'+latest.order.side+' '+latest.order.name:
        a.length===1?'首日登记 '+latest.count+' 只抗跌候选，等待回暖。':latest.reason,latest.position);
@@ -49,7 +51,8 @@
     make(row,'span',e.slot==='风控'?'持仓风控':'覆盖 '+e.n+' 只');
     make(row,'span',e.breadth==null?'—':'上涨 '+pct(e.breadth));
     make(row,'span',e.reason);
-    make(row,'span',f?f.time+' '+f.side+' '+f.name+' '+f.qty+' 股 × '+money(f.price):'未成交');
+    if(f)make(row,'button',f.time+' '+f.side+' '+f.name+' '+f.qty+' 股 × '+money(f.price),'link').dataset.dstock=f.code;
+    else make(row,'span','未成交');
   }
   recent.slice().reverse().forEach(line);
   if(b.events.length>recent.length){

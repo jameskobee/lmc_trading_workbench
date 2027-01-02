@@ -33,7 +33,7 @@
     const now=Date.now(),state=session(day,now),expired=state==='已过期';
     box.replaceChildren();
     const top=add(box,'div','');top.className='panel-head';
-    add(top,'h3',expired?'日线待更新 · 暂停判断':f.signal.startsWith('空仓')?'开盘计划 · 暂不开新仓':'模拟计划 · '+f.signal);
+    add(top,'h3',expired?'全市场策略 · 日线待更新，暂停判断':f.signal.startsWith('空仓')?'全市场策略 · 暂不开新仓':'全市场策略 · '+f.signal);
     add(top,'small',day+' · '+state);
     add(box,'p',f.day+' 收盘，'+f.total+' 只中 '+f.up+' 只上涨（'+pct(f.up/f.total)+'），平均涨跌 '+pct(f.mean)+'。');
     if(!expired){
@@ -42,7 +42,8 @@
       const list=add(box,'div','');list.className='focus-list';
       for(const x of focus){
         const row=add(list,'div',''),q=quotes.get(x.c);
-        add(row,'strong',x.n+' · '+x.sc+' 分');
+        const detail=add(row,'button',x.n+' · '+x.sc+' 分','link');
+        detail.onclick=()=>root.AnbeiDetail(x.c);
         add(row,'small',x.c.slice(2)+'　收盘 '+x.p.toFixed(2)+' 元');
         const fresh=valid(q,x.p,day,now);
         add(row,'span',fresh?q.price.toFixed(2)+' 元　'+pct(q.price/q.prev-1)+'　'+q.time.slice(8).match(/../g).join(':'):(state==='盘中'?'报价未核实，等待刷新':'暂无有效盘中报价'));

@@ -179,7 +179,7 @@
       }
       if (saved && typeof saved.theme === 'string') custom.theme = saved.theme;
       if (saved && typeof saved.themeType === 'string') custom.themeType = saved.themeType;
-      if (saved && Array.isArray(saved.themeCodes)) custom.themeCodes = saved.themeCodes.slice(0, 100);
+      if (saved && Array.isArray(saved.themeCodes)) custom.themeCodes = saved.themeCodes.slice();
       custom.touched = saved && saved.touched === undefined ? true : !!(saved && saved.touched);
     } catch (e) {}
     updateThemeBadge();
@@ -338,7 +338,7 @@
     var i = x.i || {};
     if (custom.theme) {
       var inTheme = (custom.themeCodes || []).indexOf(x.c) >= 0 ||
-        (custom.themeType !== '标签' && x.s === custom.theme);
+        (custom.themeType !== '标签' && Boards.labels(x.c).includes(custom.theme));
       if (!inTheme) return false;
     }
     var list = getActiveDefs().map(function (f) { return [f.k, custom.filters[f.k].lo, custom.filters[f.k].hi]; });
@@ -350,18 +350,7 @@
   }
 
   // 彼岸模式与各视角：沿用规则表底线做筛选，同样不参与打分。
-  function passParams(x, p) {
-    var rpsMin = p.rps != null ? p.rps : 50;
-    if (x.r50 < rpsMin || x.r120 < rpsMin || x.r250 < rpsMin) return false;
-    if (p.aboveMa && !x.ma) return false;
-    if (p.newHigh && !x.nh) return false;
-    if (p.vcp && !x.vc) return false;
-    if (p.resist && x.rs < p.resist) return false;
-    if (p.sectorRed && x.sr < p.sectorRed) return false;
-    if (p.maxR20 && x.r20 > p.maxR20) return false;
-    if (p.minCap && x.nmc < p.minCap) return false;
-    return true;
-  }
+  var passParams = window.passModeParams;
 
   // 唯一分数真源：market_scan.py 的 total_score，经 enrich_workbench.py 写入 market.js 的 sc。
   // 所有模式、视角与自定义条件都只读这一个分数，前端不再按权重重算。
@@ -372,8 +361,10 @@
 
   function runScan() {
     var m = getMode(), res = [];
+    $('#anbeiDesk').hidden = m.id !== 'anbei';
     activeDefs = m.custom ? getActiveDefs() : [];
     for (var i = 0; i < MARKET.length; i++) {
+      if (WB_SCORES.history.at(-1).stale?.[MARKET[i].c]) continue;
       var s = scoreStock(MARKET[i], m);
       if (s != null) res.push({ x: MARKET[i], score: s });
     }
@@ -398,6 +389,7 @@
   }
   function renderResults() {
     $('#smartResultN').textContent = totalResults;
+    if ($('#deskCount')) $('#deskCount').textContent = totalResults+' 只入选';
     $('#smartCount').textContent = totalResults ? '按综合分排序 · 显示前 ' + lastResults.length + ' 只' : '无入选';
     $('#smartResults').innerHTML = lastResults.map(function (r, i) {
       var x = r.x, I = x.i || {}, tags = [];
@@ -406,11 +398,11 @@
       if (x.nh) tags.push('新高');
       if (x.vc) tags.push('VCP');
       if (x.rs > 1) tags.push('抗跌' + fmt(x.rs, 1));
-      if (x.sr >= 2) tags.push(x.s + '共振');
+      if (x.sr >= 2) tags.push('原评分行业共振');
       var hits = activeDefs.slice(0, 3).map(function (f) { return f.n + ' ' + valueText(I[f.k], f) + f.unit; });
       return '<div class="sr-card" data-code="' + x.c + '"><span class="sr-rank">' + (i + 1) + '</span>' +
         '<div><div class="sr-name">' + x.n + ' <span style="color:var(--faint);font-size:11px;font-family:var(--num)">' + x.c.toUpperCase() + '</span></div>' +
-        '<div class="sr-meta">RPS ' + x.r50 + '/' + x.r120 + '/' + x.r250 + '　·　' + (tags.slice(0, 3).join(' · ') || '自定义模式命中') + '</div>' +
+        '<div class="sr-meta">'+Boards.industry(x.c)+' · RPS ' + x.r50 + '/' + x.r120 + '/' + x.r250 + '　·　' + tags.slice(0, 3).join(' · ') + '</div>' +
         (window.WB_NODES ? '<div class="sr-node"><span class="ns ns-' + window.WB_NODES.state(x).tone + '">' +
           window.WB_NODES.state(x).label + '</span><span>' + window.WB_NODES.state(x).action + '</span></div>' : '') +
         (hits.length ? '<div class="match-line">命中：' + hits.join(' · ') + '</div>' : '') + '</div>' +
@@ -438,7 +430,7 @@
 
   function applyScope(name, codes, type) {
     custom.theme = name || '';
-    custom.themeCodes = (codes || []).slice(0, 100);
+    custom.themeCodes = (codes || []).slice();
     custom.themeType = type || '题材';
     // 首次从题材/标签页进入时，默认条件偏「容量趋势」，叠加范围可能过严；自动切到较宽的组合。
     if (!custom.touched) {

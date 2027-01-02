@@ -5,9 +5,8 @@
   const scores=Object.fromEntries(window.WB_SCORES.history.map(h=>[h.day,
     Object.keys(h.scores).filter(c=>Object.hasOwn(codes,c)&&Number.isFinite(h.scores[c])&&!h.stale?.[c])
       .sort((a,b)=>h.scores[b]-h.scores[a]||a.localeCompare(b))]));
-  const minimum=mode=>mode==='score'?Object.keys(scores)[0]:mode==='dynamic'?first:dates[0];
-  const sectors=new Map(window.MARKET.map(x=>[x.c,x.s]));
-  for(const s of [...new Set(sectors.values())].filter(Boolean).sort((a,b)=>a.localeCompare(b,'zh')))
+  const minimum=mode=>mode==='score'?Object.keys(scores)[0]:mode==='dynamic'?first:mode==='custom'?'1991-01-01':dates[0];
+  for(const s of [...Boards.groups.keys()].sort((a,b)=>a.localeCompare(b,'zh')))
     $('Sector').add(new Option(s,s));
   function parse(text){
     const groups={};
@@ -39,8 +38,8 @@
       note=pool.slice(0,4).map(c=>names.get(c)||c).join('、')+'。固定名单回测可能有选择偏差。';
     }else if(mode==='sector'){
       label+=' · '+sector;
-      pool=all.filter(c=>sectors.get(c)===sector);
-      note='行业使用当前分类，历史归属可能不同。';
+      pool=(Boards.groups.get(sector)||[]).map(x=>x.c);
+      note='同花顺分类采于 '+Boards.fetched+'。用当前成分回放存在选择偏差。';
     }else if(mode==='board'){
       label+=' · '+$('Board').selectedOptions[0].text;
       pool=all.filter(c=>({main:/^(sh60|sz00)/,growth:/^sz30/,star:/^sh68/})[board].test(c));

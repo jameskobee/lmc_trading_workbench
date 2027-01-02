@@ -47,22 +47,17 @@
   var SECTOR_STOCKS = (function () {
     var m = {};
     MARKET.forEach(function (x) {
-      var s = x.s || '其他';
-      (m[s] = m[s] || []).push({ code: x.c, name: x.n, pct: n(x.ch), price: n(x.p), r50: n(x.r50), r120: n(x.r120) });
+      if(WB_SCORES.history.at(-1).stale?.[x.c])return;
+      Boards.labels(x.c).filter(Boolean).forEach(s=>{
+        (m[s] = m[s] || []).push({code:x.c,name:x.n,pct:n(x.ch),price:n(x.p),r50:n(x.r50),r120:n(x.r120),r250:n(x.r250),ma:!!x.ma});
+      });
     });
     Object.keys(m).forEach(function (k) { m[k].sort(function (a, b) { return b.pct - a.pct; }); });
     return m;
   })();
   function relatedStocks(name, ztStocks) {
-    var key = null, keys = Object.keys(SECTOR_STOCKS);
-    if (SECTOR_STOCKS[name]) key = name;
-    if (!key) key = keys.filter(function (k) { return k.indexOf(name) >= 0 || name.indexOf(k) >= 0; })[0] || null;
-    var rows = key ? SECTOR_STOCKS[key].slice() : [];
-    ztStocks.forEach(function (p) {
-      if (!rows.some(function (r) { return r.code === p.code; })) {
-        rows.push({ code: p.code, name: p.name, pct: n(p.pct), price: n(p.price), r50: 0, r120: 0, isZt: true });
-      }
-    });
+    const hits=new Set(ztStocks.map(x=>x.code));
+    var rows=(SECTOR_STOCKS[name]||[]).map(x=>({...x,isZt:hits.has(x.code)}));
     return rows.sort(function (a, b) { return (b.isZt ? 1 : 0) - (a.isZt ? 1 : 0) || b.pct - a.pct; });
   }
 
@@ -191,9 +186,11 @@
   }
   function sectorMetrics() {
     var out = {};
-    for (var i = 0; i < MARKET.length; i++) {
-      var x = MARKET[i], s = x.s || '其他';
-      if (!out[s] && x.i) out[s] = x.i;
+    for (const [s,rows] of Object.entries(SECTOR_STOCKS)) {
+      const avg=fn=>Math.round(10*rows.reduce((sum,x)=>sum+fn(x),0)/rows.length)/10;
+      out[s]={sectorBreadth:avg(x=>x.ma?100:0),sectorRps:avg(x=>x.r250),
+        sectorRed:rows.filter(x=>Math.min(x.r50,x.r120,x.r250)>=87).length,
+        sectorUpRatio:avg(x=>x.pct>0?100:0),pct:avg(x=>x.pct)};
     }
     return out;
   }
@@ -239,7 +236,7 @@
       });
     } else {
       zt.forEach(function (p) {
-        var name = p.hybk || '其他';
+        var name = Boards.industry(p.code);
         var g = byName[name] = byName[name] || { name: name, ps: [], tokens: {} };
         g.ps.push(p);
       });
@@ -251,10 +248,10 @@
       var amount = ps.reduce(function (a, p) { return a + n(p.amount || (p.price || 0) * 1e5); }, 0);
       var lbc = maxLbc(ps);
       var first = Math.min.apply(null, ps.map(function (p) { return n(p.fbt) || 1e9; }));
-      var cpct = conceptPct(name, concepts);
+      var cpct = ix.pct;
       // 概念板块涨幅无匹配时，用成分涨停股当日平均涨幅作为代理（开盘啦"涨幅"列口径的公开近似）
       var proxyPct = ps.reduce(function (a, p) { return a + n(p.pct); }, 0) / (ps.length || 1);
-      var dispPct = cpct || proxyPct;
+      var dispPct = cpct ?? proxyPct;
       // 开盘啦式热度：涨停家数 46%（主导）+ 连板高度 14% + 封板资金 16% + 涨幅 10% + 三线红共振 7% + 成交 7%
       // 连板高度封顶到 5 板计权，避免单只高标把弱题材顶到榜首
       var heat = band(ps.length, 1, 10) * .46 + band(Math.min(lbc, 5), 1, 5) * .14 + band(fund / 1e7, .5, 30) * .16 +
@@ -284,7 +281,7 @@
       }).sort(function (a, b) { return b.stocks.length - a.stocks.length; });
       var hot = ps.length >= 4 || heat >= 72 ? '持续火爆' : (ps.length >= 2 || heat >= 55 ? '火爆' : '');
       return { name: name, ztCount: ps.length, maxLbc: lbc, heat: Math.round(heat), fund: fund, amount: amount,
-        pct: dispPct, pctProxy: !cpct, concept: name, leader: stocks[0] ? stocks[0].name : '—',
+        pct: dispPct, pctProxy: cpct==null, concept: name, leader: stocks[0] ? stocks[0].name : '—',
         sectorBreadth: ix.sectorBreadth, sectorRps: ix.sectorRps, sectorRed: ix.sectorRed,
         sectorUpRatio: ix.sectorUpRatio, firstLimit: first, stocks: stocks, groups: groups,
         parent: familyParent(name), hot: hot,
@@ -418,7 +415,7 @@
       '<div class="mini-table"><div class="mini-table-title">' + esc(t.name) + '<span>涨停原因分组 · 红字为涨停</span></div>' + tableHtml + '</div>' +
       '<div class="dt-label">关键指标 <span>公开涨停池 + 本地日线聚合</span></div>' +
       '<div class="td-metrics">' + metrics.map(function (g) { return '<div class="g"><div class="k">' + g[0] + '</div><div class="v">' + esc(g[1]) + '</div></div>'; }).join('') + '</div>' +
-      '<div class="dt-label">相关板块股票 <span>本地日线快照 · 点击查看详情</span></div>' +
+      '<div class="dt-label">同花顺同名板块 <span>'+Boards.fetched+' · 最多显示 40 只</span></div>' +
       '<div class="sector-stocks">' + (relRows || '<div class="empty-state">暂无板块成分股。</div>') + '</div>' +
       '<div class="td-actions"><button id="applyThemeBtn" class="btn-primary">按此题材运行自定义选股</button>' +
       '<button id="openThemeLeader" class="btn-ghost sm">查看代表股</button></div>';
@@ -427,7 +424,7 @@
     });
     $('#applyThemeBtn').onclick = function () {
       if (window.AnbeiSmart && window.AnbeiSmart.applyTheme) {
-        var codes = t.stocks.map(function (p) { return p.code; });
+        var codes = (t.related.length?t.related:t.stocks).map(function (p) { return p.code; });
         if (!codes.length) codes = state.zt.filter(function (p) { return (p.hybk || '其他') === t.name; }).map(function (p) { return p.code; });
         window.AnbeiSmart.applyTheme(t.name, codes);
       }
