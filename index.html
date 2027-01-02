@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="color-scheme" content="dark light">
-<title>交易工作台 V7.0 · Trading Workbench</title>
+<title>交易工作台 V8.0 · Trading Workbench</title>
 <script>try{var t=localStorage.getItem('anbei-theme');if(!t)t='dark';document.documentElement.setAttribute('data-theme',t);}catch(e){document.documentElement.setAttribute('data-theme','dark');}</script>
 <link rel="stylesheet" href="styles.css">
 <link rel="stylesheet" href="score-view.css">
@@ -18,20 +18,16 @@
 <header class="topbar">
   <button id="brand" aria-label="首页">
     <svg viewBox="0 0 36 36" fill="none" stroke="currentColor" stroke-width="4.2" stroke-linecap="round"><path d="M4 23 14 6M9 30 23 6M18 30 32 6M27 30 33 20"/></svg>
-    <b>工作台 <small>V7</small></b>
+    <b>工作台 <small>V8</small></b>
   </button>
   <nav id="nav" aria-label="主导航">
-    <button data-k="home" class="on">首页</button>
-    <button data-k="quant">策略研究</button>
-    <button data-k="lab">参数研究</button>
-    <button data-k="tool" data-tool="cockpit">市场看板</button>
-    <button data-k="tool" data-tool="tracker">国家队跟踪</button>
-    <button data-k="tool" data-tool="jin10">金十增强</button>
-    <button data-k="tool" data-tool="chan">缠论看盘</button>
-    <button data-k="tool" data-tool="daily">智能分析</button>
-    <button data-k="smart" class="nav-hi">智能选股</button>
-    <button data-k="tool" data-tool="pattern">诊断个股</button>
-    <button data-k="tool" data-tool="race">腾龙专股</button>
+    <button data-k="home" class="on">总览</button>
+    <button data-k="learn">01 学习</button>
+    <button data-k="smart">02 选股</button>
+    <button data-k="paper">03 模拟交易</button>
+    <button data-k="review">04 复盘</button>
+    <button data-k="quant">05 回测</button>
+    <select id="extraTools" aria-label="辅助工具"><option value="">辅助工具</option><option value="lab">参数研究</option></select>
   </nav>
   <div class="actions">
     <button id="aiBtn" aria-label="AI 对话" title="AI 对话"></button>
@@ -41,8 +37,12 @@
 </header>
 
 <main>
+  <section class="view" id="view-learn"><div id="lesson"></div></section>
+  <section class="view" id="view-review"><div id="report"></div></section>
+  <div id="flowStep" hidden></div>
   <div class="live-strip"><span id="liveStatus">正在核验行情…</span><button class="link" id="liveRefresh">刷新报价</button><details><summary>估分说明</summary><p>盘中每 10 秒尝试更新当前可见股票。超过 90 秒未核实则回退到收盘快照。估分按最新价重算趋势、新高和价格风险，其他因子沿用收盘值。选股排序、历史和回测使用正式分。缺行情、昨收不符或日线不足时只显示正式分。</p></details></div>
   <section class="view on" id="view-home">
+    <div id="journey"></div>
     <div class="overview-head">
       <h1>市场概览</h1>
       <div class="clock">北京时间 <b id="clock">--:--:--</b></div>
@@ -88,7 +88,7 @@
   <section class="view" id="view-quant">
     <button class="link" data-goto="lab">比较回暖门槛与选股顺序 →</button>
     <div class="q-heading">
-      <h2>策略研究</h2>
+      <h2>历史回测</h2>
       <select id="qLibrary" aria-label="我的策略"></select>
       <button id="qNew" class="btn-ghost sm">＋ 新建策略</button>
       <button id="qCopy" class="link">复制</button>
@@ -169,7 +169,7 @@
       <button data-smart-tab="insights">独家标签</button>
       <button data-smart-tab="picker">精选股票池</button>
       <button data-smart-tab="model">模式规则</button>
-      <button data-smart-tab="paper">模拟交易</button>
+      
     </div>
 
     <div class="smart-panel on" id="smart-panel-scan">
@@ -468,7 +468,7 @@
 <script src="paper.js"></script>
 <script src="parameter-data.js"></script>
 <script src="parameter.js"></script>
-<script src="review-data.js"></script><script src="desk.js"></script>
+<script src="review-data.js"></script><script src="desk.js"></script><script src="workflow.js"></script>
 <script defer src="https://cdn.jsdelivr.net/npm/@tencent-ai/workbuddy-cloud-sdk@dev/lib/index.global.js"></script>
 <script defer src="cloud-config.js"></script>
 <script defer src="ai.js"></script>

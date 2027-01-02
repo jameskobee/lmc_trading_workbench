@@ -70,3 +70,32 @@
 #stockChart{padding:7px;font-size:12px}
 .k-legend{font-size:11px}
 }
+
+#extraTools{align-self:center;background:var(--panel);border:1px solid var(--edge);color:var(--dim);border-radius:6px;padding:6px}
+.flow-title,#flowStep:not([hidden]),.flow-return{display:flex;align-items:center;justify-content:space-between;gap:14px}
+.flow-title{margin:8px 0 18px}
+.flow-title h1{font-size:28px}
+.flow-title small,.flow-track small,.flow-return,#flowStep span{color:var(--dim);font-size:13px}
+.flow-track{display:grid;grid-template-columns:repeat(5,1fr);border:1px solid var(--edge);border-radius:10px 10px 0 0;background:var(--panel)}
+.flow-track button{position:relative;text-align:left;padding:22px 18px;color:var(--blue)}
+.flow-track button:hover{background:var(--panel2)}
+.flow-track button+button{border-left:1px solid var(--edge)}
+.flow-track button+button:before{content:'›';position:absolute;left:-8px;top:38%;background:var(--panel);font-size:22px;text-align:center;width:16px}
+.flow-track strong{display:block;color:var(--ink);font-size:clamp(16px,1.5vw,23px);margin:10px 0}
+.flow-return,#flowStep{padding:14px 18px;background:var(--panel2);border-radius:0 0 9px 9px;margin-bottom:22px}
+.flow-return span{color:var(--cyan)}
+#flowStep{border-radius:8px;margin-top:5px}
+#flowStep button{white-space:nowrap}
+#view-learn p,#view-review p{color:var(--dim);line-height:1.9;margin:12px 0 22px}
+#view-review summary{cursor:pointer;color:var(--blue)}
+#anbeiDesk .desk-flow,body[data-stage=paper] #smartTabs,body[data-stage=paper] #view-smart>.view-head,body:not([data-stage=smart]):not([data-stage=paper]) .live-strip{display:none}
+@media(max-width:850px){
+.flow-track{grid-template-columns:1fr}
+.flow-track button{padding:13px;display:grid;grid-template-columns:1fr 1.2fr 1fr;align-items:center;gap:5px;font-size:12px}
+.flow-track strong{font-size:14px;margin:0}
+.flow-track button+button{border:0;border-top:1px solid var(--edge)}
+.flow-track button+button:before{content:'↓';top:-10px;left:12px;font-size:12px}
+.flow-return,#flowStep:not([hidden]){flex-wrap:wrap}
+#flowStep span{order:3;width:100%}
+#nav{gap:12px}
+}

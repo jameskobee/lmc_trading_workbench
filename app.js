@@ -58,11 +58,15 @@
     if (k === 'simulation') k = 'quant';
     if (k === 'tools') k = 'smart';
     if (k === 'tool') { openTool(currentTool); return; }
-    $$('#nav button').forEach(function (b) { b.classList.toggle('on', b.dataset.k === k && k !== 'tool'); });
+    if(k==='paper'){ k='smart'; smartTab='paper'; }
+    const stage=k==='smart'&&smartTab==='paper'?'paper':k;
+    document.body.dataset.stage=stage;
+    $$('#nav button').forEach(b=>b.classList.toggle('on',b.dataset.k===stage));
     $$('.view').forEach(function (v) { v.classList.toggle('on', v.id === 'view-' + k); });
     if (k === 'smart') switchSmartTab(smartTab || 'scan');
     window.scrollTo({ top: 0, behavior: 'smooth' });
     var targetHash = k === 'smart' ? '#' + (smartTab || 'smart') : '#' + k;
+    window.flowUpdate?.();
     if (location.hash !== targetHash) history.replaceState(null, '', targetHash);
   }
   $$('#nav button').forEach(function (b) {
@@ -90,8 +94,15 @@
     { id: 'pattern', name: '诊断个股', icon: '◎', desc: '输入个股代码做多维诊断' },
     { id: 'race', name: '腾龙专股', icon: '◆', desc: '腾龙股份 · 行情与走势' }
   ];
+  TOOLS.forEach(t=>$('#extraTools').add(new Option(t.name,t.id)));
+  $('#extraTools').onchange=function(){
+    const id=this.value;this.value='';
+    if(id==='lab')goto('lab');else if(id)openTool(id);
+  };
   var currentTool = 'cockpit';
   function openTool(id) {
+    document.body.dataset.stage='tool';
+    window.flowUpdate?.();
     currentTool = id;
     var t = TOOLS.filter(function (x) { return x.id === id; })[0] || TOOLS[0];
     var src = 'modules/' + t.id + '.html';
@@ -394,5 +405,5 @@
     openTool(hash.split('/')[1]);
   } else if (['picker', 'model', 'paper', 'case', 'watch', 'themes', 'sentiment', 'lhb', 'insights'].indexOf(hash) >= 0) {
     goto('smart', ['case','watch'].includes(hash)?'paper':hash);
-  } else if (['home', 'smart', 'simulation', 'quant', 'lab'].indexOf(hash) >= 0) goto(hash);
+  } else if (['home','learn','review', 'smart', 'simulation', 'quant', 'lab'].indexOf(hash) >= 0) goto(hash);
 })();

@@ -136,7 +136,7 @@
   var custom = { filters: {} };
   var currentMode = MODES[0].id;
   var currentView = '';
-  var lastResults = [], totalResults = 0, activeDefs = [], runTimer = null;
+  var selectedCodes = [], lastResults = [], totalResults = 0, activeDefs = [], runTimer = null;
 
   function getMode() { return MODES.filter(function (m) { return m.id === currentMode; })[0] || MODES[0]; }
   function getViews() { return getMode().views || []; }
@@ -370,6 +370,7 @@
     }
     res.sort(function (a, b) { return b.score - a.score; });
     totalResults = res.length;
+    selectedCodes=res.map(r=>r.x.c);
     lastResults = res.slice(0, 60);
     renderResults();
     var v = activeView();
@@ -474,7 +475,7 @@
   }
 
   window.AnbeiSmart = {
-    get candidates() { return lastResults.map(r => r.x.c); },
+    get candidates() { return selectedCodes.slice(); },
     run: runScan, modes: MODES, indicators: INDICATORS,
     applyTheme: applyTheme, applyTag: applyTag, clearTheme: clearTheme,
     selectMode: selectMode, get currentMode() { return currentMode; },

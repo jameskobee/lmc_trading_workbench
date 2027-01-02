@@ -339,6 +339,8 @@ def handle_data(context, data):
         snapshot.poolLabel+=' · '+source;
         const records=data.results.map((v,i)=>({...v,id:uid(),time:Date.now()+i,req:{...snapshot,...ranges[i],pool:schedule?[...new Set(Object.entries(schedule).filter(([d])=>d>=ranges[i].start&&d<=ranges[i].end).flatMap(([,v])=>v))]:snapshot.pool}}));
         result=records.length===1?records[0]:{...records[0],segments:records,which:0};
+        const last=records.at(-1);
+        window.dispatchEvent(new CustomEvent('wb-result',{detail:{name:req.name,from:last.curve[0][0],to:last.curve.at(-1)[0],net:last.curve.at(-1)[1]/req.cash-1,dd:last.drawdown,trades:last.trades.length,segment:records.length>1}}));
         tab('outcome');
         message('回测完成 · '+req.name+' · '+source+' · '+(records.length===1?result.trades.length+' 笔成交':'三个区间已分别运行')+(dirty?' · 输入已变化，报告使用启动时的参数。':''));
         document.querySelector('.q-results').scrollIntoView({block:'start',behavior:'smooth'});
