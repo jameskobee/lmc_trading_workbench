@@ -53,13 +53,25 @@
           <linearGradient id="lake" x2="0" y2="1"><stop stop-color="#94bfca"/><stop offset="1" stop-color="#214663"/></linearGradient>
           <linearGradient id="mist"><stop stop-color="var(--shore)"/><stop offset=".31" stop-color="var(--shore)" stop-opacity=".96"/><stop offset=".73" stop-color="var(--shore)" stop-opacity="0"/></linearGradient>
         </defs>
-        <circle cx="917" cy="159" r="244" fill="url(#dawn)"/>
-        <circle cx="917" cy="138" r="49" fill="#ffe6b3"/>
+        <g class="sky-sun" aria-hidden="true">
+          <circle cx="917" cy="159" r="244" fill="url(#dawn)"/>
+          <circle class="sun-disc" cx="917" cy="138" r="49" fill="#ffe6b3"/>
+        </g>
+        <g class="sky-moon" aria-hidden="true">
+          <circle class="moon-disc" cx="917" cy="138" r="38" fill="#dce8f0"/>
+          <circle class="moon-cut" cx="934" cy="126" r="38" fill="#173857"/>
+          <circle cx="901" cy="127" r="3" fill="#b4c7d3" opacity=".7"/>
+          <circle cx="920" cy="151" r="4" fill="#b4c7d3" opacity=".55"/>
+        </g>
+        <g class="sky-clouds" fill="#f5fafc" opacity=".18" aria-hidden="true">
+          <path d="M150 88c16-21 49-16 56 8 15-5 31 6 31 21H119c0-17 14-29 31-29Z"/>
+          <path d="M470 62c12-15 36-12 42 7 13-4 25 5 25 16h-93c0-13 11-23 26-23Z"/>
+        </g>
         <path fill="#749baa" d="M0 227L546 109 651 168 715 133 780 173 838 149 933 202 1047 119 1100 147 1200 103V254H0Z"/>
         <path fill="#4b7891" d="M0 246L600 182 703 209 789 175 847 205 894 217 984 180 1014 184 1118 117 1200 141V252H0Z"/>
         <path fill="url(#lake)" d="M0 223H1200V360H0Z"/>
         <path fill="#2a546e" d="M1200 109L1133 165 1088 179 1032 215 970 226 927 231 1200 240ZM0 242L507 114 630 173 699 192 756 224 856 242Z"/>
-        <path fill="none" stroke="#ffe7c1" stroke-linecap="round" opacity=".72" d="M898 232h33m-19 4h30m-59 5h41m-24 6h45m-71 7h33m9 7h39m-65 8h42m-48 10h20m28 0h14m-44 13h25"/>
+        <path class="water-glint" fill="none" stroke="#ffe7c1" stroke-linecap="round" opacity=".72" d="M898 232h33m-19 4h30m-59 5h41m-24 6h45m-71 7h33m9 7h39m-65 8h42m-48 10h20m28 0h14m-44 13h25"/>
         <path fill="#16334b" d="M0 347L445 177 568 228 646 242 708 270 798 291 612 306 531 360H0ZM1200 178L1142 228 1103 239 1066 261 987 277 1040 285 1157 295 1200 306Z"/>
         <path fill="#0d273e" d="M1200 260L1118 298 977 330 823 360H1200Z"/>
         <path stroke="#213d51" stroke-width="2" fill="none" d="M760 98q10-1 16 7 4-10 14-11m15-20q6 0 11 5 2-6 9-8m-98 15q5-1 10 4 2-5 8-7"/>

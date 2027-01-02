@@ -117,6 +117,19 @@
 .harbor{--shore:#10293f;position:relative;isolation:isolate;overflow:hidden;border-radius:24px;background:linear-gradient(165deg,#173857,#8bafbd);color:#f5fafc;box-shadow:inset 0 0 0 1px #ffffff12}
 [data-theme=light] .harbor{--shore:#e4f1f4;color:#153449;background:linear-gradient(155deg,#83b8d5,#fae0bf)}
 .landscape{position:absolute;inset:0;width:100%;height:100%;z-index:-1}
+.sky-sun,.sky-moon{transform-origin:917px 138px;transition:opacity .55s ease,transform .75s ease}
+.sky-sun{animation:sun-breathe 8s ease-in-out infinite}
+.sky-moon{display:none}
+.sky-clouds{animation:cloud-drift 32s linear infinite alternate}
+.water-glint{animation:water-shimmer 5s ease-in-out infinite alternate}
+[data-theme=dark] .sky-sun{opacity:0;transform:translateY(18px) scale(.82)}
+[data-theme=dark] .sky-moon{display:block;animation:moon-rise .75s ease-out both}
+[data-theme=light] .sky-moon{opacity:0;transform:translateY(18px) scale(.82)}
+@keyframes sun-breathe{0%,100%{transform:scale(.98);opacity:.9}50%{transform:scale(1.03);opacity:1}}
+@keyframes moon-rise{from{opacity:0;transform:translateY(18px) scale(.82)}to{opacity:1;transform:none}}
+@keyframes cloud-drift{from{transform:translateX(-18px)}to{transform:translateX(34px)}}
+@keyframes water-shimmer{from{stroke-dasharray:2 5;stroke-dashoffset:0;opacity:.34}to{stroke-dasharray:12 5;stroke-dashoffset:-24;opacity:.82}}
+@media (prefers-reduced-motion:reduce){.sky-sun,.sky-clouds,.water-glint{animation:none}.sky-moon{animation:none;opacity:1}}
 .harbor-copy{padding:clamp(42px,5.6vw,76px) 7%}
 .harbor-time{font-size:13px;opacity:.82;letter-spacing:.08em}
 .harbor-time time{font:14px var(--num);letter-spacing:.06em}
